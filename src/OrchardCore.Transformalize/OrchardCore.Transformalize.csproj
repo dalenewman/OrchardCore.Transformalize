@@ -55,40 +55,34 @@
 
       <PackageReference Include="OrchardCoreContrib.ContentPermissions" Version="1.1.0" />
 
-      <!-- transformalize updated -->
-      <!-- local project references (uncomment to test local changes; comment out the two PackageReferences below) -->
-      <!--
-      <ProjectReference Include="/Users/dalenewman/code/github/dalenewman/Transformalize/src/Transformalize/Transformalize.csproj" />
-      <ProjectReference Include="/Users/dalenewman/code/github/dalenewman/Transformalize/src/Providers/Ado/Transformalize.Provider.Ado/Transformalize.Provider.Ado.csproj" />
-      -->
-      
-      <PackageReference Include="Transformalize.Container.Autofac" Version="1.5.5" />
-      <PackageReference Include="Transformalize.Provider.Ado.Autofac" Version="1.5.4" />
-      <PackageReference Include="Transformalize.Provider.Bogus.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Provider.CsvHelper.Autofac" Version="1.5.1" />
-      <PackageReference Include="Transformalize.Provider.Elasticsearch.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Provider.Excel" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Provider.File.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Provider.GeoJson.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Provider.Json.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Provider.Mail.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Provider.MySql.Autofac" Version="1.5.4" />
-      <PackageReference Include="Transformalize.Provider.PostgreSql.Autofac" Version="1.5.4" />
-      <PackageReference Include="Transformalize.Provider.Sqlite.Autofac" Version="1.5.4" />
-      <PackageReference Include="Transformalize.Provider.SqlServer.Autofac" Version="1.5.4" />
-      <PackageReference Include="Transformalize.Transform.Ado.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Compression" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Fluid.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Geography" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Globalization" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.GoogleMaps" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Humanizer.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Jint.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Json.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.LambdaParser.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Razor.Autofac" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Transform.Xml" Version="1.5.0" />
-      <PackageReference Include="Transformalize.Validate.Jint.Autofac" Version="1.5.0" />
+      <!-- transformalize -->
+      <PackageReference Include="Transformalize.Container.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Ado.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Bogus.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.CsvHelper.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Elasticsearch.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Excel" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.File.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.GeoJson.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Json.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Mail.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.MySql.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.PostgreSql.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Sqlite.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.SqlServer.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Ado.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Compression" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Fluid.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Geography" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Globalization" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.GoogleMaps" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Humanizer.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Jint.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Json.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.LambdaParser.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Razor.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Transform.Xml" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Validate.Jint.Autofac" Version="2.0.0-preview.1" />
 
    </ItemGroup>
 

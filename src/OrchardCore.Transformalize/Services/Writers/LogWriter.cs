@@ -25,7 +25,7 @@ using Transformalize.Context;
 using Transformalize.Contracts;
 
 namespace TransformalizeModule.Services.Writers {
-   public class LogWriter : IWrite, IWriteStream {
+   public class LogWriter : IWrite {
 
       private readonly IField _level;
       private readonly Field _message;
@@ -44,15 +44,7 @@ namespace TransformalizeModule.Services.Writers {
          }
       }
 
-      public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-         foreach (var row in rows) {
-            token.ThrowIfCancellationRequested();
-            WriteRow(row);
-         }
-         return Task.CompletedTask;
-      }
-
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
             token.ThrowIfCancellationRequested();
             WriteRow(row);

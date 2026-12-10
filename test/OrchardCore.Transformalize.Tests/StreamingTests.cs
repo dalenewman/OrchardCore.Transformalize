@@ -1,8 +1,11 @@
 using Autofac;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Text;
 using Transformalize.Configuration;
 using Transformalize.Context;
 using Transformalize.Contracts;
+using Transformalize.Extensions;
+using Transformalize.Impl;
 using Transformalize.Logging;
 using Transformalize.Providers.CsvHelper;
 using Transformalize.Providers.CsvHelper.Autofac;
@@ -29,25 +32,53 @@ public class StreamingTests {
          }
 
          var streamMethod = type.GetMethod(
-            nameof(IOperateStream.OperateStreamAsync),
+            nameof(IOperation.OperateAsync),
             [typeof(IAsyncEnumerable<IRow>), typeof(CancellationToken)]);
 
          Assert.AreEqual(
             type,
             streamMethod?.DeclaringType,
-            $"{type.Name} overrides Operate(IEnumerable<IRow>) and would buffer unless it also overrides OperateStreamAsync.");
+            $"{type.Name} overrides Operate(IEnumerable<IRow>) and must also override OperateAsync.");
       }
    }
 
    [TestMethod]
-   public void CustomLogWriterSupportsStreaming() {
-      Assert.IsTrue(typeof(IWriteStream).IsAssignableFrom(typeof(LogWriter)));
+   public async Task CustomLogWriterWritesRowsFromAsyncSequence() {
+      var process = new Process("""
+         <cfg name="log" output="output">
+           <connections>
+             <add name="input" provider="internal" />
+             <add name="output" provider="log" />
+           </connections>
+           <entities>
+             <add name="rows" input="input">
+               <fields>
+                 <add name="level" />
+                 <add name="message" />
+               </fields>
+             </add>
+           </entities>
+         </cfg>
+         """);
+      Assert.IsFalse(process.Errors().Any(), string.Join(System.Environment.NewLine, process.Errors()));
+      var entity = process.Entities.Single();
+      var logger = new MemoryLogger(LogLevel.Debug);
+      var context = new OutputContext(new PipelineContext(logger, process, entity));
+      IWrite writer = new LogWriter(context);
+      var row = new RowFactory(new InputContext(context).RowCapacity, entity.IsMaster, false).Create();
+      row[entity.GetField("level")] = "warning";
+      row[entity.GetField("message")] = "Streamed log entry";
+
+      await writer.WriteAsync(new[] { row }.AsAsyncEnumerable());
+
+      var entry = logger.Log.Single(log => log.LogLevel == LogLevel.Warn);
+      Assert.AreEqual("Streamed log entry", entry.Message);
    }
 
    [TestMethod]
-   public async Task CallerOwnedCsvWriterIsNotSynchronouslyDisposedWithScope() {
+   public async Task CsvWriterStreamsRowsAndLeavesCallerOwnedStreamOpen() {
       var process = new Process("""
-         <cfg name="csv" output="output">
+         <cfg name="csv" output="output" read-only="true">
            <connections>
              <add name="input" provider="internal" />
              <add name="output" provider="file" file="ignored.csv" delimiter="," stream="true" />
@@ -55,7 +86,7 @@ public class StreamingTests {
            <entities>
              <add name="rows" input="input">
                <fields>
-                 <add name="id" type="int" />
+                 <add name="id" type="int" primary-key="true" />
                </fields>
              </add>
            </entities>
@@ -72,15 +103,19 @@ public class StreamingTests {
       builder.RegisterModule(new CsvHelperProviderModule(process, streamWriter));
       builder.RegisterInstance(outputContext).Named<OutputContext>(entity.Key);
 
-      var container = builder.Build();
-      var scope = container.BeginLifetimeScope();
-      var writer = scope.ResolveNamed<IWrite>(entity.Key);
+      await using var container = builder.Build();
+      await using (var scope = container.BeginLifetimeScope()) {
+         var writer = scope.ResolveNamed<IWrite>(entity.Key);
 
-      Assert.IsInstanceOfType<CsvHelperStreamWriter>(writer);
-      await scope.DisposeAsync();
+         Assert.IsInstanceOfType<CsvHelperStreamWriter>(writer);
+         var row = new RowFactory(new InputContext(outputContext).RowCapacity, entity.IsMaster, false).Create();
+         row[entity.GetField("id")] = 42;
+         await writer.WriteAsync(new[] { row }.AsAsyncEnumerable());
+      }
+
       await streamWriter.FlushAsync();
       Assert.IsTrue(responseBody.CanWrite);
-      container.Dispose();
+      Assert.AreEqual("id\n42\n", Encoding.UTF8.GetString(responseBody.ToArray()).ReplaceLineEndings("\n"));
    }
 
    private sealed class AsyncOnlyStream : MemoryStream {

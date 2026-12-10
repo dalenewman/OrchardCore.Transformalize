@@ -86,7 +86,7 @@ namespace TransformalizeModule.Services.Transforms {
          }
       }
 
-      public override async IAsyncEnumerable<IRow> OperateStreamAsync(
+      public override async IAsyncEnumerable<IRow> OperateAsync(
          IAsyncEnumerable<IRow> rows,
          [EnumeratorCancellation] CancellationToken token = default) {
 
