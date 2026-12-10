@@ -34,8 +34,10 @@
       <PackageReference Include="OrchardCore.ContentManagement" Version="3.0.1" />
       <PackageReference Include="OrchardCore.ContentTypes.Abstractions" Version="3.0.1" />
       <PackageReference Include="OrchardCore.DisplayManagement" Version="3.0.1" />
+   </ItemGroup>
 
-      <PackageReference Include="OrchardCoreContrib.ContentPermissions" Version="1.1.0" />
+   <ItemGroup>
+      <ProjectReference Include="..\OrchardCoreContrib.ContentPermissions\OrchardCoreContrib.ContentPermissions.csproj" />
    </ItemGroup>
 
 </Project>

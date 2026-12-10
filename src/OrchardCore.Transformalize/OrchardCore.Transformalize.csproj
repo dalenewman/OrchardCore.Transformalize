@@ -30,6 +30,9 @@
       <None Include="bundleconfig.json" />
    </ItemGroup>
    <ItemGroup>
+      <ProjectReference Include="..\OrchardCoreContrib.ContentPermissions\OrchardCoreContrib.ContentPermissions.csproj" />
+   </ItemGroup>
+   <ItemGroup>
 
       <!-- orchard -->
       <PackageReference Include="OrchardCore.Alias" Version="3.0.1" />
@@ -47,13 +50,9 @@
       <PackageReference Include="OrchardCore.Users" Version="3.0.1" />
       <PackageReference Include="OrchardCore.Workflows" Version="3.0.1" />
 
-      <!-- third party modules -->
-
       <!-- misc -->
       <PackageReference Include="Flurl" Version="3.0.7" />
       <PackageReference Include="NodaTime" Version="3.3.2" />
-
-      <PackageReference Include="OrchardCoreContrib.ContentPermissions" Version="1.1.0" />
 
       <!-- transformalize -->
       <PackageReference Include="Transformalize.Container.Autofac" Version="2.0.0-preview.1" />

@@ -26,6 +26,7 @@
       <Content Include="samples\**">
          <CopyToOutputDirectory>Always</CopyToOutputDirectory>
       </Content>
+      <Content Include="..\OrchardCoreContrib.ContentPermissions\LICENSE" Link="licenses\OrchardCoreContrib.ContentPermissions.txt" CopyToPublishDirectory="PreserveNewest" />
    </ItemGroup>
 
    <ItemGroup>
@@ -36,7 +37,6 @@
       <PackageReference Include="AngleSharp" Version="1.8.1" />
       <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.18.1" />
       <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.8" Condition="'$(RazorRuntimeCompilation)' == 'true'" />
-      <PackageReference Include="OrchardCoreContrib.ContentPermissions" Version="1.1.0" />
    </ItemGroup>
 
    <ItemGroup>
@@ -44,6 +44,7 @@
       <ProjectReference Include="..\OrchardCore.BootswatchTheme.Settings\OrchardCore.BootswatchTheme.Settings.csproj" />
       <ProjectReference Include="..\OrchardCore.Proxy\OrchardCore.Proxy.csproj" />
       <ProjectReference Include="..\OrchardCore.Transformalize\OrchardCore.Transformalize.csproj" />
+      <ProjectReference Include="..\OrchardCoreContrib.ContentPermissions\OrchardCoreContrib.ContentPermissions.csproj" />
    </ItemGroup>
 
    <!-- Watcher include and excludes -->
