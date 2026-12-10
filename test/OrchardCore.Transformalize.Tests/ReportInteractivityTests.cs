@@ -72,6 +72,32 @@ public class ReportInteractivityTests {
       Assert.AreEqual("true", context.Response.Headers["X-Transformalize-Report"].ToString());
    }
 
+   [TestMethod]
+   public void HideTakesPrecedenceOverStaleFieldEditsInTheQuery() {
+      var context = new DefaultHttpContext();
+      context.Request.QueryString = new QueryString("?h=C.T&s=T.N&f1=T&f2=T&ta=C&e=T&o=N.T.C");
+      var service = new ReportService(null!, null!, null!, new HttpContextAccessor { HttpContext = context },
+         null!, Mock.Of<IParameterService>(), null!, null!, null!, null!);
+      var process = new global::Transformalize.ConfigurationFacade.Process("""
+         <cfg><entities><add name="rows"><fields>
+            <add name="Created" type="datetime" />
+            <add name="Title" type="string" />
+            <add name="Name" type="string" />
+         </fields></add></entities></cfg>
+         """);
+
+      service.ModifyProcess(process);
+
+      var fields = process.Entities[0].Fields;
+      CollectionAssert.AreEqual(new[] { "Created", "Title", "Name" }, fields.Select(field => field.Name).ToArray());
+      foreach (var field in fields.Take(2)) {
+         Assert.AreEqual("false", field.Output);
+         Assert.AreEqual("false", field.Export);
+         Assert.IsTrue(string.IsNullOrEmpty(field.Parameter));
+      }
+      Assert.AreEqual("search", fields[2].Parameter);
+   }
+
    [DataTestMethod]
    [DataRow("map")]
    [DataRow("calendar")]
