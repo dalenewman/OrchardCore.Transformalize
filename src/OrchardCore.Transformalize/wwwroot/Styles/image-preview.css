@@ -1,0 +1,32 @@
+.tfl-upload-lightbox {
+   padding: 0;
+   border: 0;
+   border-radius: .5rem;
+   max-width: 94vw;
+   max-height: 94vh;
+   color: var(--bs-body-color, #212529);
+   background: var(--bs-body-bg, #fff);
+}
+.tfl-upload-lightbox::backdrop { background: rgb(0 0 0 / 75%); }
+.tfl-upload-lightbox-content { position: relative; padding: .75rem; min-width: 3.25rem; min-height: 3.25rem; }
+.tfl-upload-lightbox-content > img { display: block; max-width: 100%; max-height: calc(94vh - 1.5rem); object-fit: contain; }
+.tfl-upload-lightbox-close {
+   position: absolute;
+   top: 0;
+   z-index: 1;
+   margin: .5rem;
+   display: grid;
+   place-items: center;
+   width: 2.25rem;
+   height: 2.25rem;
+   padding: 0;
+   border: 1px solid rgb(255 255 255 / 60%);
+   border-radius: 50%;
+   background: #212529;
+   color: #fff;
+   cursor: pointer;
+   font-size: 1.5rem;
+   line-height: 1;
+}
+.tfl-upload-lightbox-close:hover { background: #000; }
+.tfl-upload-lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px #212529; }

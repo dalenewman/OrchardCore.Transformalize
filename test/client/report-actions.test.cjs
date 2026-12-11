@@ -104,6 +104,47 @@ test('modal resets the iframe and refreshes only after confirmed dismissal', () 
    assert.deepEqual(events, ['confirmed']);
 });
 
+test('the visible modal hosts image previews only for its own frame and dismisses them on navigation', () => {
+   const result = controller('modal');
+   const frameDocument = {};
+   const dismissals = [];
+   const preview = { removeAttribute(name) { delete this[name]; } };
+   let focuses = 0;
+   const button = { focus() { focuses++; }, contains: target => target === button };
+   result.frameTarget = { contentDocument: frameDocument, setAttribute() {} };
+   result.dialogTarget = { scrollTop: 40 };
+   result.imagePreviewTarget = { hidden: true, querySelector: name => name === 'img' ? preview : button };
+   result.loadingTarget = {};
+   result.focusFrame = () => {};
+   result.active = true;
+   const request = () => ({
+      image: { localName: 'img', ownerDocument: frameDocument, src: 'blob:preview', alt: 'Photo' },
+      closed: restoreFocus => dismissals.push(restoreFocus)
+   });
+   const detail = request();
+   result.hostPreview({ target: result.frameTarget, detail });
+   assert.equal(detail.dismiss, undefined);
+   result.visible = true;
+   result.hostPreview({ target: {}, detail });
+   assert.equal(detail.dismiss, undefined);
+   result.hostPreview({ target: result.frameTarget, detail });
+   assert.equal(result.imagePreviewTarget.hidden, false);
+   assert.equal(result.frameTarget.inert, true);
+   assert.equal(result.dialogTarget.scrollTop, 0);
+   assert.equal(focuses, 1);
+   assert.equal(preview.src, 'blob:preview');
+   assert.equal(preview.alt, 'Photo');
+   result.imagePreviewClick({ target: button });
+   assert.equal(result.imagePreviewTarget.hidden, true);
+   assert.equal(result.frameTarget.inert, false);
+   assert.equal(result.dialogTarget.scrollTop, 40);
+   assert.equal(preview.src, undefined);
+   result.hostPreview({ target: result.frameTarget, detail: request() });
+   result.loaded();
+   result.hidden();
+   assert.deepEqual(dismissals, [true, false]);
+});
+
 test('arrangement modal links are adapted on each report connection without executing inline handlers', () => {
    const link = (tag, attrs) => ({ tagName: tag,
       getAttribute: name => attrs[name] ?? null,

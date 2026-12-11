@@ -101,6 +101,7 @@
       focus(event) {
          const name = focusName(event.target);
          if (event.target.form === this.formTarget && name) {
+            this.lastFocusedField = event.target;
             if (this.busy && event.target !== this.requestFocus) this.keepFocus = true;
             this.formTarget.elements.namedItem('Orchard.Focus').value = name;
          }
