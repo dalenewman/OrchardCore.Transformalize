@@ -35,6 +35,13 @@
       <PackageReference Include="OrchardCore.AutoSetup" Version="3.0.1" />
       <!-- Security pin: OrchardCore 3.0.1 resolves vulnerable AngleSharp 1.4.0 transitively. -->
       <PackageReference Include="AngleSharp" Version="1.8.1" />
+      <!-- Security pins for Orchard Core dependencies. -->
+      <PackageReference Include="HtmlSanitizer" Version="9.1.982" />
+      <PackageReference Include="Microsoft.Identity.Web" Version="4.16.1" />
+      <!-- IdentityModel 8.23.0 pulls in vulnerable Microsoft.Bcl.Cryptography 10.0.2. -->
+      <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+      <!-- Security pin for Orchard Core Media. The Release build reads sixlabors.lic. -->
+      <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
       <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.18.1" />
       <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.8" Condition="'$(RazorRuntimeCompilation)' == 'true'" />
    </ItemGroup>
