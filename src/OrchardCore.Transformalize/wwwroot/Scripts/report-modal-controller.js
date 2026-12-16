@@ -1,6 +1,6 @@
 (function () {
    class ModalController extends Stimulus.Controller {
-      static targets = ['dialog', 'frame', 'loading', 'title'];
+      static targets = ['dialog', 'frame', 'loading', 'title', 'imagePreview'];
       static values = { formPath: String, taskPath: String };
 
       connect() {
@@ -32,6 +32,7 @@
 
       disconnect() {
          this.linkObserver.disconnect();
+         this.dismissImagePreview();
          // End transitions synchronously when htmx removes the owning report.
          this.dialogTarget.classList.remove('fade');
          this.instance.hide();
@@ -97,6 +98,7 @@
       }
 
       loaded() {
+         this.dismissImagePreview();
          if (!this.active) return;
          this.frameLoaded = true;
          this.loadingTarget.hidden = true;
@@ -123,11 +125,56 @@
       message(event) {
          if (!this.active || event.origin !== window.location.origin || event.source !== this.frameTarget.contentWindow) return;
          if (event.data?.action !== 'closeModal') return;
+         this.dismissImagePreview();
          this.confirmed = event.data.reason === 'confirmed';
          this.instance.hide();
       }
 
+      hostPreview(event) {
+         if (!this.active || !this.visible || event.target !== this.frameTarget) return;
+         const { image, closed } = event.detail || {};
+         if (image?.localName !== 'img' || image.ownerDocument !== this.frameTarget.contentDocument
+            || typeof closed !== 'function') return;
+         this.dismissImagePreview();
+         const preview = this.imagePreviewTarget.querySelector('img');
+         preview.src = image.src;
+         preview.alt = image.alt;
+         this.imagePreviewClosed = closed;
+         this.imagePreviewScroll = this.dialogTarget.scrollTop;
+         this.frameTarget.inert = true;
+         this.imagePreviewTarget.hidden = false;
+         this.dialogTarget.scrollTop = 0;
+         this.imagePreviewTarget.querySelector('button').focus({ preventScroll: true });
+         event.detail.dismiss = () => {
+            if (this.imagePreviewClosed === closed) this.dismissImagePreview();
+         };
+      }
+
+      imagePreviewClick(event) {
+         if (this.imagePreviewTarget.querySelector('button').contains(event.target)) this.dismissImagePreview(true);
+      }
+
+      imagePreviewKey(event) {
+         if (event.key === 'Tab') event.preventDefault();
+         if (event.key !== 'Escape') return;
+         event.preventDefault();
+         event.stopPropagation();
+         this.dismissImagePreview(true);
+      }
+
+      dismissImagePreview(restoreFocus = false) {
+         const closed = this.imagePreviewClosed;
+         if (!closed) return;
+         this.imagePreviewClosed = null;
+         this.imagePreviewTarget.hidden = true;
+         this.imagePreviewTarget.querySelector('img').removeAttribute('src');
+         this.frameTarget.inert = false;
+         this.dialogTarget.scrollTop = this.imagePreviewScroll;
+         closed(restoreFocus);
+      }
+
       hidden() {
+         this.dismissImagePreview();
          this.active = false;
          this.visible = false;
          this.frameLoaded = false;

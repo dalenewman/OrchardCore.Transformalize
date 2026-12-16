@@ -1,6 +1,7 @@
 (function () {
    class UploadController extends Stimulus.Controller {
-      static targets = ['input', 'value', 'display', 'choose', 'clear', 'retry', 'progress', 'status', 'preview'];
+      static targets = ['input', 'value', 'display', 'choose', 'clear', 'retry', 'progress', 'status',
+         'preview', 'previewTrigger', 'lightbox'];
       static values = { url: String, name: String, scan: Boolean };
 
       connect() {
@@ -28,8 +29,13 @@
       disconnect() {
          this.formBoundary?.removeEventListener('tfl-form:busy', this.busyChanged);
          this.adapter?.disconnect();
-         if (this.previewError) this.previewElement.removeEventListener('error', this.previewError);
          this.releasePreview();
+         if (this.arrangementPreview) {
+            this.previewElement.removeEventListener('error', this.arrangementPreview.error);
+            this.previewTrigger.removeEventListener('click', this.arrangementPreview.click);
+            this.previewTrigger.replaceWith(this.previewElement);
+            this.arrangementPreview = null;
+         }
       }
 
       selected(job) {
@@ -94,11 +100,7 @@
          this.valueTarget.value = '';
          this.inputTarget.value = '';
          if (this.hasDisplayTarget) this.displayTarget.value = '';
-         this.releasePreview();
-         if (this.hasPreviewTarget) {
-            this.previewElement.removeAttribute('src');
-            this.previewElement.hidden = true;
-         }
+         this.resetPreview();
          this.statusTarget.textContent = '';
          this.render();
          if (restoreChooser) (this.scanValue ? this.valueTarget : this.chooseTarget).focus({ preventScroll: true });
@@ -108,49 +110,130 @@
       }
 
       connectPreview() {
-         if (!this.hasPreviewTarget) return;
          this.previewElement = this.previewTarget;
-         const src = this.previewTarget.getAttribute('src');
+         this.previewTrigger = this.previewTriggerTarget;
+         const src = this.previewElement.getAttribute('src');
          if (!src) return;
          // Decorative arrangement output may already display this stored file.
          // Reuse that image (and its styling) instead of adding a second preview.
-         const base = this.element.ownerDocument.baseURI;
+         const document = this.element.ownerDocument;
          const existing = [...(this.formBoundary?.querySelectorAll('[data-tfl-raw-output] img[src]') || [])]
             .find(image => {
-               try { return new URL(image.getAttribute('src'), base).href === new URL(src, base).href; }
+               if (image.closest('a, button, picture, [role="button"], [role="link"]')) return false;
+               try { return new URL(image.getAttribute('src'), document.baseURI).href === new URL(src, document.baseURI).href; }
                catch { return false; }
             });
-         if (!existing) return;
-         this.previewTarget.hidden = true;
-         this.previewTarget.removeAttribute('src');
-         this.previewElement = existing;
-         if (!existing.alt) existing.alt = this.previewTarget.alt;
-         this.previewError = event => this.previewFailed(event);
-         existing.addEventListener('error', this.previewError);
+         if (existing) this.useArrangementPreview(existing);
+         if (this.previewElement.complete && !this.previewElement.naturalWidth) this.previewFailed();
+      }
+
+      useArrangementPreview(image) {
+         const trigger = this.element.ownerDocument.createElement('button');
+         trigger.type = 'button';
+         trigger.className = 'tfl-upload-preview-trigger';
+         trigger.setAttribute('aria-haspopup', 'dialog');
+         trigger.setAttribute('aria-label', this.previewTrigger.getAttribute('aria-label'));
+         trigger.hidden = image.hidden;
+         if (!image.alt) image.alt = this.previewElement.alt;
+         image.before(trigger);
+         trigger.append(image);
+
+         this.previewTrigger.hidden = true;
+         this.previewElement.removeAttribute('src');
+         this.previewTrigger = trigger;
+         this.previewElement = image;
+         this.arrangementPreview = { click: () => this.openPreview(), error: () => this.previewFailed() };
+         trigger.addEventListener('click', this.arrangementPreview.click);
+         image.addEventListener('error', this.arrangementPreview.error);
       }
 
       preview(file) {
-         if (!this.hasPreviewTarget) return;
-         this.releasePreview();
-         this.previewElement.removeAttribute('src');
-         this.previewElement.hidden = true;
+         this.resetPreview();
          if (!file?.type?.startsWith('image/')) return;
          this.previewUrl = URL.createObjectURL(file);
          this.previewElement.src = this.previewUrl;
          this.previewElement.alt = 'Preview of ' + file.name;
          this.previewElement.hidden = false;
+         this.previewTrigger.hidden = false;
+      }
+
+      openPreview() {
+         if (this.previewTrigger.hidden || !this.previewElement.getAttribute('src') || this.openLightbox || this.dismissHostedPreview) return;
+         const focus = this.previewReturnFocus();
+         const request = {
+            image: this.previewElement,
+            closed: restoreFocus => {
+               this.dismissHostedPreview = null;
+               if (restoreFocus) this.restorePreviewFocus(focus);
+            }
+         };
+         window.frameElement?.dispatchEvent(new CustomEvent('tfl-upload:host-preview', { detail: request }));
+         if (request.dismiss) {
+            this.dismissHostedPreview = request.dismiss;
+            return;
+         }
+
+         const dialog = this.lightboxTarget;
+         const image = dialog.querySelector('img');
+         const closeButton = dialog.querySelector('button');
+         image.src = this.previewElement.src;
+         image.alt = this.previewElement.alt;
+         const listeners = new AbortController();
+         this.openLightbox = { dialog, image, focus, listeners };
+         dialog.addEventListener('click', event => {
+            if (event.target === dialog || closeButton.contains(event.target)) this.closePreview();
+         }, { signal: listeners.signal });
+         dialog.addEventListener('keydown', event => {
+            // Escape belongs to the image dialog while it is open.
+            if (event.key === 'Escape') event.stopPropagation();
+         }, { signal: listeners.signal });
+         dialog.addEventListener('cancel', event => {
+            event.preventDefault();
+            this.closePreview();
+         }, { signal: listeners.signal });
+         dialog.addEventListener('close', () => {
+            if (!dialog.open) this.closePreview();
+         }, { signal: listeners.signal });
+         dialog.showModal();
+      }
+
+      previewReturnFocus() {
+         const active = this.element.ownerDocument.activeElement;
+         if (active?.form && active !== this.previewTrigger) return active;
+         const form = this.formBoundary && this.application.getControllerForElementAndIdentifier(this.formBoundary, 'tfl-form');
+         return form?.lastFocusedField || this.previewTrigger;
+      }
+
+      restorePreviewFocus(focus) {
+         (focus.isConnected ? focus : this.previewTrigger).focus({ preventScroll: true });
+      }
+
+      closePreview(restoreFocus = true) {
+         if (!this.openLightbox) return;
+         const { dialog, image, focus, listeners } = this.openLightbox;
+         this.openLightbox = null;
+         listeners.abort();
+         if (dialog.open) dialog.close();
+         image.removeAttribute('src');
+         if (restoreFocus) this.restorePreviewFocus(focus);
       }
 
       releasePreview() {
+         this.dismissHostedPreview?.();
+         this.closePreview(false);
          if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
          this.previewUrl = null;
       }
 
-      previewFailed(event) {
-         if (event?.target && event.target !== this.previewElement) return;
+      resetPreview() {
          this.releasePreview();
          this.previewElement.removeAttribute('src');
-         this.previewElement.hidden = true;
+         this.previewTrigger.hidden = true;
+      }
+
+      previewFailed(event) {
+         if (event?.target && event.target !== this.previewElement) return;
+         this.resetPreview();
       }
 
       state(blocked) { this.dispatch('state', { detail: { blocked }, prefix: 'tfl-upload' }); }

@@ -545,7 +545,7 @@ namespace TransformalizeModule.Services {
             return;
          }
 
-         var req = _httpContextAccessor.HttpContext!.Request;
+         var query = _httpContextAccessor.HttpContext!.Request.Query;
 
          if (process.Entities[0].Fields.Any()) {
             var shortened = Common.GetShortestUniqueVersions(process.Entities[0].Fields.Select(f => f.Name).ToArray());
@@ -554,15 +554,19 @@ namespace TransformalizeModule.Services {
             }
          }
 
-         AddSearch(process, req);
-         AddSingleFacet(process, req);
-         AddMultipleFacet(process, req);
-         AddTimeAgo(process, req);
-         AddEllipse(process, req);
-         Hide(process, req);
+         string[] ReadFields(string name) => query[name].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries);
+         var hidden = ReadFields("h").ToHashSet();
+         IEnumerable<string> VisibleEdits(string name) => ReadFields(name).Where(src => !hidden.Contains(src));
+
+         AddSearch(process, VisibleEdits("s"));
+         AddSingleFacet(process, VisibleEdits("f1"));
+         AddMultipleFacet(process, VisibleEdits("f2"));
+         AddTimeAgo(process, VisibleEdits("ta"));
+         AddEllipse(process, VisibleEdits("e"));
+         Hide(process, hidden);
 
          if (process.Entities[0].Fields.Any()) {
-            var order = req.Query["o"].ToString().Split('.');
+            var order = VisibleEdits("o").ToArray();
             process.Entities[0].Fields = process.Entities[0].Fields.OrderBy(f => Array.IndexOf(order, f.Src)).ToList();
          }
 
@@ -589,8 +593,8 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      private static void AddTimeAgo(Transformalize.ConfigurationFacade.Process process, HttpRequest req) {
-         foreach (var src in req.Query["ta"].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries)) {
+      private static void AddTimeAgo(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         foreach (var src in sources) {
             var fieldIndex = process.Entities[0].Fields.FindIndex(f => f.Src == src);
             if (fieldIndex > -1) {
                var original = process.Entities[0].Fields[fieldIndex];
@@ -618,8 +622,8 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private static void AddEllipse(Transformalize.ConfigurationFacade.Process process, HttpRequest req) {
-         foreach (var src in req.Query["e"].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries)) {
+      private static void AddEllipse(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         foreach (var src in sources) {
             var fieldIndex = process.Entities[0].Fields.FindIndex(f => f.Src == src);
             if (fieldIndex > -1) {
                var original = process.Entities[0].Fields[fieldIndex];
@@ -659,8 +663,8 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private static void Hide(Transformalize.ConfigurationFacade.Process process, HttpRequest req) {
-         foreach (var src in req.Query["h"].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries)) {
+      private static void Hide(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         foreach (var src in sources) {
             var field = process.Entities[0].Fields.FirstOrDefault(f => f.Src == src);
             if (field != null) {
                field.Output = "false";
@@ -670,8 +674,8 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private static void AddMultipleFacet(Transformalize.ConfigurationFacade.Process process, HttpRequest req) {
-         foreach (var src in req.Query["f2"].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries)) {
+      private static void AddMultipleFacet(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         foreach (var src in sources) {
             var field = process.Entities[0].Fields.FirstOrDefault(f => f.Src == src);
             if (field != null) {
                field.Parameter = "facets";
@@ -679,8 +683,8 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private static void AddSingleFacet(Transformalize.ConfigurationFacade.Process process, HttpRequest req) {
-         foreach (var src in req.Query["f1"].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries)) {
+      private static void AddSingleFacet(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         foreach (var src in sources) {
             var field = process.Entities[0].Fields.FirstOrDefault(f => f.Src == src);
             if (field != null) {
                field.Parameter = "facet";
@@ -696,8 +700,8 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private static void AddSearch(Transformalize.ConfigurationFacade.Process process, HttpRequest req) {
-         foreach (var src in req.Query["s"].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries)) {
+      private static void AddSearch(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         foreach (var src in sources) {
             var field = process.Entities[0].Fields.FirstOrDefault(f => f.Src == src);
             if (field != null) {
                field.Parameter = "search";

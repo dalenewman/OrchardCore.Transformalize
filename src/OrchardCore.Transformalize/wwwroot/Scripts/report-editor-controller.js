@@ -25,10 +25,12 @@
          const state = Object.fromEntries(['h', 's', 'f1', 'f2', 'ta', 'e', 'o'].map(name => [name, this.read(name)]));
          const add = name => { state[name] = [...new Set([...state[name], ...fields])]; };
          const remove = (name, values) => { state[name] = state[name].filter(value => !values.includes(value)); };
+         const clearEdits = values => Object.keys(state).filter(name => name !== 'h').forEach(name => remove(name, values));
          const command = event.params.command;
          switch (command) {
             case 'hide':
-               add('h'); remove('ta', state.h); remove('e', state.h); remove('o', state.h);
+               add('h');
+               clearEdits(state.h);
                // Keep hidden columns in the DOM so subsequent local reordering stays aligned.
                this.element.querySelectorAll('table').forEach(table => {
                   [...table.tHead.rows[0].cells].forEach((header, index) => {
@@ -44,7 +46,7 @@
             case 'facets': add('f2'); remove('s', state.f2); remove('f1', state.f2); break;
             case 'timeago': add('ta'); break;
             case 'ellipsis': add('e'); break;
-            case 'clear': ['s', 'f1', 'f2', 'ta'].forEach(name => remove(name, fields)); break;
+            case 'clear': clearEdits(fields); break;
             default: return;
          }
          Object.entries(state).forEach(([name, values]) => this.write(name, values));

@@ -4,7 +4,7 @@ using OrchardCore.Modules.Manifest;
     Name = "Transformalize",
     Author = "Dale Newman",
     Website = "https://github.com/dalenewman/OrchardCore.Transformalize",
-    Version = "0.18.0",
+    Version = "0.25.0",
     Description = "transformalize everything",
     Category = "ETL",
     Dependencies = new[]{

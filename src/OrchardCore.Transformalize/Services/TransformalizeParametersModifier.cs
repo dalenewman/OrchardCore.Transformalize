@@ -204,7 +204,7 @@ namespace TransformalizeModule.Services {
             CfgRow output;
             _container.GetReaderAlternate = (input, rowFactory) => new ParameterRowReader(input, new DefaultRowReader(input, rowFactory));
             await using (var scope = await _container.CreateScopeAsync(process, _logger, null)) {
-               await scope.Resolve<IProcessController>().ExecuteStreamAsync(token);
+               await scope.Resolve<IProcessController>().ExecuteAsync(token);
                output = process.Entities[0].Rows.FirstOrDefault();
             }
 

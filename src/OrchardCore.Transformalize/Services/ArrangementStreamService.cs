@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Transformalize.Configuration;
 using Transformalize.Contracts;
-using Transformalize.Extensions;
 using IContainer = TransformalizeModule.Services.Contracts.IContainer;
 using System.IO;
 
@@ -36,7 +35,7 @@ namespace TransformalizeModule.Services {
 
          await using (scope) {
             using (MiniProfiler.Current.Step("Run.Execute")) {
-               await controller.ExecuteStreamAsync(token);
+               await controller.ExecuteAsync(token);
             }
          }
 

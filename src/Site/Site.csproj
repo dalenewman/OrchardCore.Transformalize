@@ -7,10 +7,10 @@
       <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
       <DockerfileContext>..\..</DockerfileContext>
       <DockerfileTag>transformalize.orchard</DockerfileTag>
-      <Version>0.24.0</Version>
-      <FileVersion>0.24.0</FileVersion>
-      <AssemblyVersion>0.24.0</AssemblyVersion>
-      <ReleaseVersion>0.24.0</ReleaseVersion>
+      <Version>0.25.0</Version>
+      <FileVersion>0.25.0</FileVersion>
+      <AssemblyVersion>0.25.0</AssemblyVersion>
+      <ReleaseVersion>0.25.0</ReleaseVersion>
       <RazorRuntimeCompilation>true</RazorRuntimeCompilation>
       <CopyRefAssembliesToPublishDirectory>true</CopyRefAssembliesToPublishDirectory>
       <Nullable>enable</Nullable>
@@ -26,6 +26,7 @@
       <Content Include="samples\**">
          <CopyToOutputDirectory>Always</CopyToOutputDirectory>
       </Content>
+      <Content Include="..\OrchardCoreContrib.ContentPermissions\LICENSE" Link="licenses\OrchardCoreContrib.ContentPermissions.txt" CopyToPublishDirectory="PreserveNewest" />
    </ItemGroup>
 
    <ItemGroup>
@@ -34,9 +35,15 @@
       <PackageReference Include="OrchardCore.AutoSetup" Version="3.0.1" />
       <!-- Security pin: OrchardCore 3.0.1 resolves vulnerable AngleSharp 1.4.0 transitively. -->
       <PackageReference Include="AngleSharp" Version="1.8.1" />
+      <!-- Security pins for Orchard Core dependencies. -->
+      <PackageReference Include="HtmlSanitizer" Version="9.1.982" />
+      <PackageReference Include="Microsoft.Identity.Web" Version="4.16.1" />
+      <!-- IdentityModel 8.23.0 pulls in vulnerable Microsoft.Bcl.Cryptography 10.0.2. -->
+      <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+      <!-- Security pin for Orchard Core Media. The Release build reads sixlabors.lic. -->
+      <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
       <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.18.1" />
       <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.8" Condition="'$(RazorRuntimeCompilation)' == 'true'" />
-      <PackageReference Include="OrchardCoreContrib.ContentPermissions" Version="1.1.0" />
    </ItemGroup>
 
    <ItemGroup>
@@ -44,6 +51,7 @@
       <ProjectReference Include="..\OrchardCore.BootswatchTheme.Settings\OrchardCore.BootswatchTheme.Settings.csproj" />
       <ProjectReference Include="..\OrchardCore.Proxy\OrchardCore.Proxy.csproj" />
       <ProjectReference Include="..\OrchardCore.Transformalize\OrchardCore.Transformalize.csproj" />
+      <ProjectReference Include="..\OrchardCoreContrib.ContentPermissions\OrchardCoreContrib.ContentPermissions.csproj" />
    </ItemGroup>
 
    <!-- Watcher include and excludes -->

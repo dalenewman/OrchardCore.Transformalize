@@ -15,6 +15,7 @@ COPY ["src/OrchardCore.Transformalize/OrchardCore.Transformalize.csproj", "src/O
 COPY ["src/OrchardCore.Proxy/OrchardCore.Proxy.csproj", "src/OrchardCore.Proxy/"]
 COPY ["src/OrchardCore.BootswatchTheme/OrchardCore.BootswatchTheme.csproj", "src/OrchardCore.BootswatchTheme/"]
 COPY ["src/OrchardCore.BootswatchTheme.Settings/OrchardCore.BootswatchTheme.Settings.csproj", "src/OrchardCore.BootswatchTheme.Settings/"]
+COPY ["src/OrchardCoreContrib.ContentPermissions/OrchardCoreContrib.ContentPermissions.csproj", "src/OrchardCoreContrib.ContentPermissions/"]
 RUN dotnet restore "src/Site/Site.csproj"
 COPY . .
 WORKDIR "/src/src/Site"

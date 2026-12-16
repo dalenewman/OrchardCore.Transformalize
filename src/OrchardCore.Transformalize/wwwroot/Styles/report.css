@@ -106,6 +106,20 @@
 }
 .report-modal-loading[hidden] { display: none; }
 
+.report-modal-image-preview {
+   position: absolute;
+   inset: 0;
+   z-index: 1;
+   background: var(--bs-body-bg, #fff);
+}
+.report-modal-image-preview[hidden] { display: none; }
+.report-modal-image-preview > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#taskModalIframe[inert] { visibility: hidden; }
+#taskModal .modal-content:has(.report-modal-image-preview:not([hidden])) {
+   max-height: calc(100dvh - 2 * var(--bs-modal-margin, .5rem));
+}
+#taskModal .modal-body:has(> .report-modal-image-preview:not([hidden])) { min-height: 0; overflow: hidden; }
+
 /* Named native selects remain the form values; these controls only enhance them. */
 #tfl-report .tfl-report-filter { display: inline-block; min-width: 5rem; max-width: 24rem; }
 #tfl-report .input-group .tfl-report-filter { flex: 1; }

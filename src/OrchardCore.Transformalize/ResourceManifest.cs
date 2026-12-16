@@ -48,6 +48,10 @@ namespace TransformalizeModule {
             .ShouldAppendVersion(true)
             .SetVersion("1.1.0")
             .SetDependencies("tfl-htmx", "tfl-report-filter", "tfl-report-selection", "tfl-report-modal", "tfl-report-clipboard", "tfl-report-editor");
+         _manifest.DefineStyle("tfl-image-preview")
+            .SetUrl($"~/{Common.ModuleName}/Styles/image-preview.css")
+            .ShouldAppendVersion(true)
+            .SetVersion("1.0.0");
          _manifest.DefineStyle("tfl-report")
             .SetUrl($"~/{Common.ModuleName}/Styles/report.css")
             .ShouldAppendVersion(true)

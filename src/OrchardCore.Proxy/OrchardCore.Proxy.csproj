@@ -4,9 +4,9 @@
       <TargetFramework>net10.0</TargetFramework>
       <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
       <RootNamespace>ProxyModule</RootNamespace>
-      <Version>0.24.0</Version>
-      <FileVersion>0.24.0</FileVersion>
-      <AssemblyVersion>0.24.0</AssemblyVersion>
+      <Version>0.25.0</Version>
+      <FileVersion>0.25.0</FileVersion>
+      <AssemblyVersion>0.25.0</AssemblyVersion>
       <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
       <Authors>Dale Newman</Authors>
       <Copyright>Copyright © 2023-2026</Copyright>
@@ -34,8 +34,10 @@
       <PackageReference Include="OrchardCore.ContentManagement" Version="3.0.1" />
       <PackageReference Include="OrchardCore.ContentTypes.Abstractions" Version="3.0.1" />
       <PackageReference Include="OrchardCore.DisplayManagement" Version="3.0.1" />
+   </ItemGroup>
 
-      <PackageReference Include="OrchardCoreContrib.ContentPermissions" Version="1.1.0" />
+   <ItemGroup>
+      <ProjectReference Include="..\OrchardCoreContrib.ContentPermissions\OrchardCoreContrib.ContentPermissions.csproj" />
    </ItemGroup>
 
 </Project>

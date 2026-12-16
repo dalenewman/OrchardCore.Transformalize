@@ -4,7 +4,7 @@ using OrchardCore.Modules.Manifest;
     Name = "OrchardCore.Proxy",
     Author = "Dale Newman",
     Website = "https://github.com/dalenewman/OrchardCore.Proxy",
-    Version = "0.13.1",
+    Version = "0.25.0",
     Description = "for secured access to internal resources",
     Category = "Security",
     Dependencies = new[]{

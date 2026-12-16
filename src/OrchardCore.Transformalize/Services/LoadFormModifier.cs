@@ -126,7 +126,7 @@ namespace TransformalizeModule.Services {
             // run the process which should get a single row (the form submission) into output
             CfgRow output;
             await using (var scope = await _container.CreateScopeAsync(modified, _logger, null)) {
-               await scope.Resolve<IProcessController>().ExecuteStreamAsync(token);
+               await scope.Resolve<IProcessController>().ExecuteAsync(token);
                output = modified.Entities[0].Rows.FirstOrDefault();
             }
 

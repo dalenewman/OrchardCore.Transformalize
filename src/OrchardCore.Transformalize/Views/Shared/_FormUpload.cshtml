@@ -54,8 +54,18 @@
               data-tfl-focus-name="@parameter.Name" data-action="tfl-upload#retry" data-tfl-upload-target="retry" hidden>Retry</button>
       <progress max="100" value="0" data-tfl-upload-target="progress" hidden aria-label="Upload progress"></progress>
    </div>
-   <img class="tfl-upload-preview mt-2" src="@previewUrl" alt="Preview of @display"
-        data-tfl-upload-target="preview" data-action="error->tfl-upload#previewFailed" hidden="@(previewUrl == null)" />
+   <button type="button" class="tfl-upload-preview-trigger mt-2" aria-haspopup="dialog"
+           aria-label="Enlarge image for @parameter.Label" data-tfl-upload-target="previewTrigger"
+           data-action="tfl-upload#openPreview" hidden="@(previewUrl == null)">
+      <img class="tfl-upload-preview" src="@previewUrl" alt="Preview of @display"
+           data-tfl-upload-target="preview" data-action="error->tfl-upload#previewFailed" />
+   </button>
+   <dialog class="tfl-upload-lightbox" aria-label="Image preview" data-tfl-upload-target="lightbox">
+      <div class="tfl-upload-lightbox-content position-relative">
+         @await Html.PartialAsync("_ImagePreviewClose")
+         <img alt="" />
+      </div>
+   </dialog>
    <p class="small mb-0" role="status" data-tfl-upload-target="status"></p>
    <span class="help-container">
       @if (!Model.Valid) {

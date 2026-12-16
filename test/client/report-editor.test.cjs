@@ -30,8 +30,8 @@ test('editor actions preserve existing choices and make filter types mutually ex
    }
 });
 
-test('formatting and Clear keep the existing editor query contract', () => {
-   const { result, fields } = editor({ s: 'A.B', f1: 'C', f2: 'B', ta: 'A.B', e: 'C' });
+test('Clear removes filters, formatting, and column order for the selected field', () => {
+   const { result, fields } = editor({ h: 'D', s: 'A.B', f1: 'C', f2: 'B', ta: 'A.B', e: 'C', o: 'C.B.A' });
    result.applyCommand('timeago');
    assert.equal(fields.ta.value, 'A.B');
    result.applyCommand('ellipsis');
@@ -41,7 +41,9 @@ test('formatting and Clear keep the existing editor query contract', () => {
    assert.equal(fields.f1.value, 'C');
    assert.equal(fields.f2.value, '');
    assert.equal(fields.ta.value, 'A');
-   assert.equal(fields.e.value, 'C.B', 'Clear retains ellipsis, matching the existing contract');
+   assert.equal(fields.e.value, 'C');
+   assert.equal(fields.o.value, 'C.A');
+   assert.equal(fields.h.value, 'D');
 });
 
 test('field range selection resets when the editor reconnects', () => {
@@ -100,12 +102,15 @@ test('keyboard moves exclude the selection column and write the same ordering as
    assert.equal(prevented, 3);
 });
 
-test('Hide hides every aligned cell, clears hidden selections and formatting, and excludes hidden columns from order', () => {
-   const { result, fields, boxes } = editor({ ta: 'A.B', e: 'B.C', o: 'A.B.C' });
+test('Hide clears all editor changes for hidden fields and keeps table cells aligned', () => {
+   const { result, fields, boxes } = editor({ s: 'A.B', f1: 'B', f2: 'B.C', ta: 'A.B', e: 'B.C', o: 'A.B.C' });
    const grid = table();
    result.element.querySelectorAll = selector => selector === '.field-check' ? boxes : [grid];
    result.applyCommand('hide');
    assert.equal(fields.h.value, 'B');
+   assert.equal(fields.s.value, 'A');
+   assert.equal(fields.f1.value, '');
+   assert.equal(fields.f2.value, 'C');
    assert.equal(fields.ta.value, 'A');
    assert.equal(fields.e.value, 'C');
    assert.equal(fields.o.value, 'A.C');
