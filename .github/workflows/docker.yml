@@ -120,9 +120,6 @@ jobs:
           pattern: digest-alpine-*
           merge-multiple: true
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
       - name: Log in to GHCR
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
@@ -130,6 +127,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # imagetools uses the runner's bundled Buildx CLI without starting a builder.
       # Steps are ordered intentionally: each metadata step sets DOCKER_METADATA_OUTPUT_JSON,
       # and the immediately following imagetools step consumes it before the next metadata step overwrites it.
 
