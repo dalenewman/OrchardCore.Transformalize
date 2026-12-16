@@ -7,9 +7,9 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <Version>0.24.0</Version>
-    <FileVersion>0.24.0</FileVersion>
-    <AssemblyVersion>0.24.0</AssemblyVersion>
+    <Version>0.25.0</Version>
+    <FileVersion>0.25.0</FileVersion>
+    <AssemblyVersion>0.25.0</AssemblyVersion>
   </PropertyGroup>
 
   <ItemGroup>

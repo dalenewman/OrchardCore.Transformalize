@@ -1,3 +1,19 @@
+# 0.25.0 <small>2026-12-16</small>
+
+## 💅 Improvements
+- Added full-size previews for uploaded images in standalone forms and forms opened from report dialogs.
+
+## 🐛 Bug Fixes
+- Fixed the report editor so hiding a column removes its edits and Clear resets all edits for the selected columns while preserving their visibility.
+
+## ⬆️ Dependencies
+- Updated to Transformalize `2.0.0-preview.1` and bundled Content Permissions `1.1.1` from source for Orchard Core 3.0.1.
+
+## 🔒 Security
+- Pinned updated versions of MySqlConnector, HtmlSanitizer, Microsoft.Identity.Web, Microsoft.Bcl.Cryptography, and SixLabors.ImageSharp.
+
+<!-- CHANGELOG_BOUNDARY -->
+
 # 0.24.0 <small>2026-11-25</small>
 
 ## 💅 Improvements
