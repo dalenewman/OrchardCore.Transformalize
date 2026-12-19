@@ -58,9 +58,16 @@
 @foreach (var logEntry in Model.Process.Log.Where(le => le.LogLevel == LogLevel.Warn)) {
    <div class="alert alert-warning" role="alert">@logEntry.Message</div>
 }
-<div id="id_map_alert" style="display: none;" class="alert alert-info" role="alert"><span class="glyphicon glyphicon-info-sign"> </span></div>
+<div class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true">
+   <div id="id_map_toast" class="toast bg-warning-subtle text-warning-emphasis border-warning-subtle">
+      <div class="d-flex align-items-center">
+         <div class="toast-body"></div>
+         <button type="button" class="btn-close me-2 ms-auto flex-shrink-0" data-bs-dismiss="toast" aria-label="Dismiss missing coordinates notice"></button>
+      </div>
+   </div>
+</div>
 
-      <div id="id_map" data-tap-disabled="true" style="height: 655px; width: 100%; padding-top: 2px;"
+      <div id="id_map" class="mt-2" data-tap-disabled="true" style="height: 655px; width: 100%;"
            data-action="@(modalDescription ? "click->modal#openField" : null)"></div>
       <script>
       //<!--
@@ -70,6 +77,10 @@
       $(document).ready(function() {
 
          $('#id_map').height(Math.round($(window).height() * .71));
+
+         var mapToastElement = document.getElementById('id_map_toast');
+         var mapToastMessage = mapToastElement.querySelector('.toast-body');
+         var mapToast = bootstrap.Toast.getOrCreateInstance(mapToastElement, { delay: 8000 });
 
          var map = new mapboxgl.Map({
             container: 'id_map',
@@ -121,9 +132,12 @@
                });
 
                if (zeroes > 0) {
-                  $('#id_map_alert').text(zeroes + ' record(s) are missing coordinates.  They are not displayed on the map below.').show();
+                  mapToastMessage.textContent = zeroes === 1
+                     ? '1 record is missing coordinates and was left off the map.'
+                     : zeroes + ' records are missing coordinates and were left off the map.';
+                  mapToast.show();
                } else {
-                  $('#id_map_alert').hide();
+                  mapToast.hide();
                }
 
                window.data = data;

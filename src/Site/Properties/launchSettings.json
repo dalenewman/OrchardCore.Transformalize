@@ -14,7 +14,7 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "TEST_VAR": "test_val"
       },
-      "applicationUrl": "http://0.0.0.0:5000",
+      "applicationUrl": "http://0.0.0.0:5005",
       "hotReloadEnabled": true
     },
     "Docker": {
