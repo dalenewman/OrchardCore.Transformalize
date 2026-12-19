@@ -1,6 +1,7 @@
 @model ParameterViewModel
 @{ 
    var input = Context.Request.Query[Model.Parameter.Name].ToString();
+   var label = string.IsNullOrEmpty(Model.Parameter.Label) ? Model.Parameter.Name : Model.Parameter.Label;
 }
 @switch (Model.Parameter.Type) {
    case "date":
@@ -36,6 +37,7 @@
              required="@Model.Parameter.Required"
              type="text"
              name="@Model.Parameter.Name"
+             aria-label="@label"
              placeholder="@Model.Parameter.Label"
              value="@requestedDate"
              @(Html.Raw(Model.Parameter.Width > 0 ? "style=\"width:" + Model.Parameter.Width + "px\"" : string.Empty)) />
@@ -46,6 +48,7 @@
       if (string.IsNullOrEmpty(Model.Parameter.Map)) {
          <input class="form-control form-control-sm field-search"
                 name="@Model.Parameter.Name"
+                aria-label="@label"
                 type="text"
                 required="@Model.Parameter.Required"
                 value="@requestedValue"
