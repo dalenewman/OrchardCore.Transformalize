@@ -86,9 +86,9 @@ namespace TransformalizeModule.ViewModels {
       ) {
          Process = process;
          Item = item;
-         Part = item.As<TransformalizeReportPart>();
+         Part = item.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart));
          IdOrAlias = idOrAlias;
-         Title = item.As<TitlePart>().Title;
+         Title = item.Get<TitlePart>(nameof(TitlePart)).Title;
          _queryCollection = queryCollection;
       }
 

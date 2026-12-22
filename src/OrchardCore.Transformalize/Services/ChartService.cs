@@ -30,7 +30,7 @@ public class ChartService : IChartService {
       var request = new TransformalizeRequest(contentItemId) { Mode = "chart" };
       var chart = await _reportService.Validate(request);
 
-      var aliasPart = chart.ContentItem.As<AliasPart>();
+      var aliasPart = chart.ContentItem.Get<AliasPart>(nameof(AliasPart));
 
       if (chart.Fails()) {
          return new ChartViewModel {

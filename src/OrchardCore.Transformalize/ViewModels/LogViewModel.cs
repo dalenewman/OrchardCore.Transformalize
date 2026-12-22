@@ -18,7 +18,7 @@ namespace TransformalizeModule.ViewModels {
          Log = log;
          Process = process;
          Item = item;
-         Part = item?.As<TransformalizeTaskPart>();
+         Part = item?.Get<TransformalizeTaskPart>(nameof(TransformalizeTaskPart));
       }
 
      public Parameter GetParameterByName(string name) {

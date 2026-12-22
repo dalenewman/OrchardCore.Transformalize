@@ -84,7 +84,7 @@ namespace TransformalizeModule.Services {
             return response;
          }
 
-         response.Part = response.ContentItem.As<TransformalizeFormPart>();
+         response.Part = response.ContentItem.Get<TransformalizeFormPart>(nameof(TransformalizeFormPart));
          if (response.Part == null) {
             SetupWrongTypeResponse(request, response);
             return response;

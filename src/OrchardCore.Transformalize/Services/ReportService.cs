@@ -143,7 +143,7 @@ namespace TransformalizeModule.Services {
                return response;
             }
 
-            response.Part = response.ContentItem.As<TransformalizeReportPart>();
+            response.Part = response.ContentItem.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart));
             if (response.Part == null) {
                SetupWrongTypeResponse(request, response);
                return response;

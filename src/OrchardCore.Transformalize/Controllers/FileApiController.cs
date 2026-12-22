@@ -44,7 +44,7 @@ namespace TransformalizeModule.Controllers {
             if (file != null && file.Length > 0) {
 
                var contentItem = await _contentManager.NewAsync("TransformalizeFile");
-               var part = contentItem.As<TransformalizeFilePart>();
+               var part = contentItem.Get<TransformalizeFilePart>(nameof(TransformalizeFilePart));
                part.OriginalName.Text = file.FileName;
 
                var filePath = Path.Combine(Common.GetSafeFilePath(part, HttpContext.User.Identity.Name));

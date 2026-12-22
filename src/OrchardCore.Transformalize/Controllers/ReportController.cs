@@ -109,7 +109,7 @@ namespace TransformalizeModule.Controllers {
          var o = stream.Process.GetOutputConnection();
          o.Stream = true;
          o.Provider = "json";
-         o.File = _slugService.Slugify(stream.ContentItem.As<TitlePart>().Title) + ".json";
+         o.File = _slugService.Slugify(stream.ContentItem.Get<TitlePart>(nameof(TitlePart)).Title) + ".json";
 
          Response.ContentType = "application/json";
          Response.Headers["content-disposition"] = "attachment; filename=" + o.File;
@@ -137,7 +137,7 @@ namespace TransformalizeModule.Controllers {
          o.Stream = true;
          o.Provider = "geojson";
          // o.Use = "geo"; // use geo attribute (e.g. latitude, longitude, altitude, property, id)
-         o.File = _slugService.Slugify(stream.ContentItem.As<TitlePart>().Title) + ".geo.json";
+         o.File = _slugService.Slugify(stream.ContentItem.Get<TitlePart>(nameof(TitlePart)).Title) + ".geo.json";
 
          // todo: these will have to be put in report part
          var suppress = new HashSet<string>() { stream.Part.BulkActionValueField.Text, stream.Part.MapColorField.Text, stream.Part.MapDescriptionField.Text };
@@ -184,7 +184,7 @@ namespace TransformalizeModule.Controllers {
          o.Provider = "file";
          o.Delimiter = ",";
          o.TextQualifier = "\"";
-         o.File = _slugService.Slugify(stream.ContentItem.As<TitlePart>().Title) + ".csv";
+         o.File = _slugService.Slugify(stream.ContentItem.Get<TitlePart>(nameof(TitlePart)).Title) + ".csv";
 
          Response.ContentType = "application/csv";
          Response.Headers.Add("content-disposition", "attachment; filename=" + o.File);

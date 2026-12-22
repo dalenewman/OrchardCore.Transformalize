@@ -24,7 +24,7 @@
     var bsTheme = await MemoryCache.GetOrCreateAsync(Constants.CacheKey, async entry => {
         entry.AddExpirationToken(Signal.GetToken(Constants.CacheKey));
         var site = await SiteService.GetSiteSettingsAsync();
-        return site.As<BootswatchSettings>()?.Theme ?? "default";
+        return site.GetOrCreate<BootswatchSettings>()?.Theme ?? "default";
     }) ?? "default";
     var useBootswatch = bsTheme != "default";
     var isCodex = bsTheme == Constants.CodexTheme;

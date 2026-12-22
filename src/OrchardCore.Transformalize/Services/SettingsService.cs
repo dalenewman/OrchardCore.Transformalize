@@ -53,7 +53,7 @@ namespace TransformalizeModule.Services {
          using (MiniProfiler.Current.Step("Common Settings Setup")) {
 
             var result = siteService.GetSiteSettingsAsync().Result;
-            Settings = result.As<TransformalizeSettings>();
+            Settings = result.GetOrCreate<TransformalizeSettings>();
 
             if (Settings.CommonArrangement == string.Empty) {
                Process = new Process();

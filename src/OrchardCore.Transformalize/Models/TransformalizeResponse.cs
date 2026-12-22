@@ -13,7 +13,7 @@ namespace TransformalizeModule.Models {
          set {
             contentItem = value;
             if(value != null) {
-               Title = contentItem.As<TitlePart>()?.Title;
+               Title = contentItem.Get<TitlePart>(nameof(TitlePart))?.Title;
             }
          }
       }

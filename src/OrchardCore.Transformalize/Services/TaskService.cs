@@ -53,7 +53,7 @@ namespace TransformalizeModule.Services {
             return response;
          }
 
-         response.Part = response.ContentItem.As<TransformalizeTaskPart>();
+         response.Part = response.ContentItem.Get<TransformalizeTaskPart>(nameof(TransformalizeTaskPart));
          if (response.Part == null) {
             SetupWrongTypeResponse(request, response);
             return response;

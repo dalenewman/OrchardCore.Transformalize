@@ -638,17 +638,17 @@ namespace TransformalizeModule.Services {
       }
 
       private static bool TryGetReportPart(ContentItem contentItem, out TransformalizeReportPart part) {
-         part = contentItem?.As<TransformalizeReportPart>();
+         part = contentItem?.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart));
          return part != null;
       }
 
       private static bool TryGetTaskPart(ContentItem contentItem, out TransformalizeTaskPart part) {
-         part = contentItem?.As<TransformalizeTaskPart>();
+         part = contentItem?.Get<TransformalizeTaskPart>(nameof(TransformalizeTaskPart));
          return part != null;
       }
 
       private static bool TryGetFormPart(ContentItem contentItem, out TransformalizeFormPart part) {
-         part = contentItem?.As<TransformalizeFormPart>();
+         part = contentItem?.Get<TransformalizeFormPart>(nameof(TransformalizeFormPart));
          return part != null;
       }
 

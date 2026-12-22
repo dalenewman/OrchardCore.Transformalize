@@ -20,7 +20,7 @@ namespace TransformalizeModule.Services {
       public async Task<TransformalizeFilePart> GetFilePart(string id) {
          var contentItem = await GetFileItem(id);
          if (contentItem != null) {
-            return contentItem.As<TransformalizeFilePart>();
+            return contentItem.Get<TransformalizeFilePart>(nameof(TransformalizeFilePart));
          }
          return null;
       }
