@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using Cfg.Net.Contracts;
 using Cfg.Net.Parsers;
+using TransformalizeModule.Models;
 
 namespace TransformalizeModule.Services.Modifiers {
 
@@ -61,6 +63,11 @@ namespace TransformalizeModule.Services.Modifiers {
                   }
                }
             }
+         }
+
+         if (parameterSet.Collection.SubNodes.Any(parameter =>
+            parameter.TryAttribute("name", out var name) && ReportEdits.IsQueryName(name.Value.ToString()))) {
+            logger.Error($"'{ReportEdits.QueryName}' is reserved for report edits. Use a different report parameter name.");
          }
       }
 

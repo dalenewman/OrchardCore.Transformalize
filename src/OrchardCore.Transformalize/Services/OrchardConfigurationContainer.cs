@@ -30,6 +30,7 @@ using Process = Transformalize.Configuration.Process;
 using ParameterModifier = TransformalizeModule.Services.Modifiers.ParameterModifier;
 using OrchardCore.ContentManagement;
 using Microsoft.AspNetCore.Http;
+using TransformalizeModule.Models;
 
 namespace TransformalizeModule.Services {
 
@@ -62,6 +63,12 @@ namespace TransformalizeModule.Services {
       public async Task<ILifetimeScope> CreateScopeAsync(string arrangement, ContentItem item, IDictionary<string, string> parameters, bool validateParameters = true) {
 
          var combinedParameters = parameters ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+         var isReport = item.ContentItem.Has(nameof(TransformalizeReportPart));
+         if (isReport && combinedParameters.Keys.Any(ReportEdits.IsQueryName)) {
+            combinedParameters = combinedParameters.Where(parameter => !ReportEdits.IsQueryName(parameter.Key))
+               .ToDictionary(parameter => parameter.Key, parameter => parameter.Value, StringComparer.OrdinalIgnoreCase);
+         }
+
          var httpContext = _httpContext.HttpContext;
          var token = httpContext?.RequestAborted ?? CancellationToken.None;
 
@@ -81,7 +88,7 @@ namespace TransformalizeModule.Services {
 
             var dependancies = new List<IDependency>();
 
-            if (item.ContentItem.Has("TransformalizeReportPart")) {
+            if (isReport) {
                dependancies.Add(new ReportParameterModifier());
             }
 

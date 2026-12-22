@@ -139,7 +139,7 @@
 
       navigate(parameters) {
          const url = new URL(this.formTarget.action, window.location.href);
-         url.search = new URLSearchParams(parameters).toString();
+         url.search = new URLSearchParams(parameters).toString().replaceAll('%7E', '~');
          window.location.assign(url.href);
       }
 

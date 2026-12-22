@@ -1,3 +1,4 @@
+using Autofac;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -56,26 +57,32 @@ public class ReportInteractivityTests {
    [TestMethod]
    public async Task EditorWithGlobalJavaScriptStillReturnsReportFragments() {
       var report = CreateReport();
+      report.Editable = true;
       report.Process.Scripts.Add(new Script { Global = true, Language = "js", Content = "function lightbox() {}" });
       var service = new Mock<IReportService>();
       service.Setup(s => s.Validate(It.IsAny<TransformalizeRequest>())).ReturnsAsync(report);
       var context = new DefaultHttpContext();
       context.Request.Path = "/t/report/demo";
-      context.Request.QueryString = new QueryString("?edit=1");
+      context.Request.QueryString = QueryString.Create("t-edit", "h.order_id~r.T").Add("r", "Filter");
       context.Request.Headers["HX-Request"] = "true";
       context.Request.Headers["HX-Target"] = "tfl-report";
 
       var result = await CreateController(service, context).Index("demo");
 
       Assert.IsInstanceOfType<PartialViewResult>(result);
-      Assert.AreEqual("1", ((ReportViewModel)((PartialViewResult)result).Model!).QueryValue("edit"));
+      var model = (ReportViewModel)((PartialViewResult)result).Model!;
+      Assert.IsTrue(model.IsEditing);
+      var nextPage = model.NavigationUrl("page", "2");
+      StringAssert.Contains(nextPage, "t-edit=h.order_id~r.T");
+      var query = QueryHelpers.ParseQuery(nextPage.Split('?')[1]);
+      Assert.AreEqual("Filter", query["r"].ToString());
       Assert.AreEqual("true", context.Response.Headers["X-Transformalize-Report"].ToString());
    }
 
    [TestMethod]
    public void HideTakesPrecedenceOverStaleFieldEditsInTheQuery() {
       var context = new DefaultHttpContext();
-      context.Request.QueryString = new QueryString("?h=C.T&s=T.N&f1=T&f2=T&ta=C&e=T&o=N.T.C");
+      context.Request.QueryString = QueryString.Create("t-edit", "h.C.T~s.T.N~f1.T~f2.T~ta.C~e.T~o.N.T.C");
       var service = new ReportService(null!, null!, null!, new HttpContextAccessor { HttpContext = context },
          null!, Mock.Of<IParameterService>(), null!, null!, null!, null!);
       var process = new global::Transformalize.ConfigurationFacade.Process("""
@@ -96,6 +103,98 @@ public class ReportInteractivityTests {
          Assert.IsTrue(string.IsNullOrEmpty(field.Parameter));
       }
       Assert.AreEqual("search", fields[2].Parameter);
+   }
+
+   [DataTestMethod]
+   [DataRow("r.T.H.Missing~h.H~o.T.N", true)]
+   [DataRow("", false)]
+   [DataRow("r.T~h.H..N", false)]
+   public async Task OnlyTheEditorPayloadCanEditSelectedVisibleFields(string edits, bool applyingEdits) {
+      var context = new DefaultHttpContext();
+      context.Request.QueryString = new QueryString("?edit=1&r=N&h=N");
+      if (edits.Length > 0) {
+         context.Request.QueryString = context.Request.QueryString.Add("t-edit", edits);
+      }
+      var item = CreateReport().ContentItem;
+      item.Alter<TransformalizeReportPart>(part => part.Arrangement.Text = """
+         <cfg><entities><add name="rows"><fields>
+            <add name="Title" raw="false" />
+            <add name="Hidden" raw="false" />
+            <add name="Name" raw="false" />
+            <add name="Existing" raw="true" />
+         </fields></add></entities></cfg>
+         """);
+      var arrangements = new Mock<IArrangementService>();
+      arrangements.Setup(service => service.GetByIdOrAliasAsync("demo")).ReturnsAsync(item);
+      arrangements.Setup(service => service.CanAccess(item)).ReturnsAsync(true);
+      var load = new Mock<IArrangementLoadService>();
+      load.Setup(service => service.LoadForReportAsync(item, null!))
+         .ReturnsAsync(() => new Process(item.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart)).Arrangement.Text) { Status = 200 });
+      var reportService = new ReportService(load.Object, null!, arrangements.Object, new HttpContextAccessor { HttpContext = context },
+         null!, Mock.Of<IParameterService>(), null!, null!, null!, null!);
+
+      var response = await reportService.Validate(new TransformalizeRequest("demo"));
+
+      Assert.IsTrue(response.Valid);
+      Assert.IsTrue(response.Editable);
+      var names = response.Process.Entities[0].Fields.Where(field => !field.System).Select(field => field.Name).ToArray();
+      var fields = response.Process.Entities[0].Fields.ToDictionary(field => field.Name);
+      Assert.AreEqual(applyingEdits, fields["Title"].Raw);
+      Assert.IsFalse(fields["Hidden"].Raw);
+      Assert.AreEqual(!applyingEdits, fields["Hidden"].Output);
+      Assert.IsFalse(fields["Name"].Raw);
+      Assert.IsTrue(fields["Existing"].Raw);
+      CollectionAssert.AreEqual(applyingEdits ? new[] { "Hidden", "Existing", "Title", "Name" }
+         : new[] { "Title", "Hidden", "Name", "Existing" }, names);
+   }
+
+   [TestMethod]
+   public void CompactEditorStateDecodesEscapedFieldIds() {
+      var context = new DefaultHttpContext();
+      context.Request.QueryString = QueryString.Create("t-edit", "r.A-002eB_C-002dD-007e-007c-0020-00e9-d83d-de80");
+
+      var state = ReportEdits.Read(context.Request.Query);
+
+      CollectionAssert.AreEqual(new[] { "A.B_C-D~| é🚀" }, state?.Groups["r"]);
+   }
+
+   [TestMethod]
+   public async Task ReportParameterBindingSkipsEditorStateAndKeepsShortFilterNames() {
+      const string arrangement = """
+         <cfg><parameters><add name="r" /></parameters></cfg>
+         """;
+      var context = new DefaultHttpContext();
+      context.Request.QueryString = QueryString.Create("T-EDIT", "r.T").Add("r", "Filter");
+      var accessor = new HttpContextAccessor { HttpContext = context };
+      var parameters = new ParameterService(accessor).GetParameters();
+      var modifier = new Mock<ITransformalizeParametersModifier>();
+      modifier.Setup(service => service.ModifyAsync(arrangement, It.IsAny<long>(), It.Is<IDictionary<string, string>>(values =>
+         !values.ContainsKey("t-edit") && values["r"] == "Filter"), It.IsAny<CancellationToken>())).ReturnsAsync(arrangement);
+      var configuration = new OrchardConfigurationContainer(
+         new CombinedLogger<OrchardConfigurationContainer>(NullLogger<OrchardConfigurationContainer>.Instance, new MemoryLogger(global::Transformalize.Contracts.LogLevel.Debug)),
+         modifier.Object, null!, accessor);
+
+      await using var scope = await configuration.CreateScopeAsync(arrangement, CreateReport().ContentItem, parameters);
+      var process = scope.Resolve<Process>();
+
+      Assert.AreEqual("Filter", process.Parameters.Single().Value);
+      Assert.IsTrue(parameters.ContainsKey("t-edit"));
+      modifier.VerifyAll();
+   }
+
+   [DataTestMethod]
+   [DataRow("""<parameters><add name="T-EDIT" /></parameters>""")]
+   [DataRow("""<entities><add name="rows"><fields><add name="T-Edit" parameter="search" /></fields></add></entities>""")]
+   public async Task ReportArrangementValidationRejectsTheReservedParameterName(string configurationXml) {
+      var context = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+      var configuration = new OrchardConfigurationContainer(
+         new CombinedLogger<OrchardConfigurationContainer>(NullLogger<OrchardConfigurationContainer>.Instance, new MemoryLogger(global::Transformalize.Contracts.LogLevel.Debug)),
+         null!, null!, context);
+
+      await using var scope = await configuration.CreateScopeAsync($"<cfg>{configurationXml}</cfg>", CreateReport().ContentItem,
+         new Dictionary<string, string>(), validateParameters: false);
+
+      StringAssert.Contains(string.Join(" ", scope.Resolve<Process>().Errors()), "'t-edit' is reserved for report edits.");
    }
 
    [DataTestMethod]

@@ -9,6 +9,8 @@ using TransformalizeModule.Models;
 namespace TransformalizeModule.ViewModels {
    public class ReportViewModel {
 
+      public const string EditQueryName = ReportEdits.QueryName;
+
       private Dictionary<string, Parameter> _parameterLookup;
       private Dictionary<string, Parameter> _inlines;
       private Process _process;
@@ -23,6 +25,9 @@ namespace TransformalizeModule.ViewModels {
       public bool EnableInlineParameters { get; set; } = true;
 
       public bool Editable { get; set; } = false;
+      public bool IsEditing => Editable && EditState.Length > 0;
+      public string EditState { get; }
+      public string EditUrl => NavigationUrl(EditQueryName, ReportEdits.Empty, resetPage: true);
       public bool CalendarEnabled { get; set; }
       public string IdOrAlias { get; set; }
       public string Title { get; set; }
@@ -30,7 +35,7 @@ namespace TransformalizeModule.ViewModels {
       public string ReportPath { get; set; } = string.Empty;
 
       public string NavigationUrl(string name, string value, bool resetPage = false) {
-         var query = _queryCollection.ToDictionary(pair => pair.Key, pair => pair.Value);
+         var query = _queryCollection.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
          if (resetPage) query.Remove("page");
          if (name == "page" && value == "1") {
             query.Remove(name);
@@ -90,6 +95,7 @@ namespace TransformalizeModule.ViewModels {
          IdOrAlias = idOrAlias;
          Title = item.Get<TitlePart>(nameof(TitlePart)).Title;
          _queryCollection = queryCollection;
+         EditState = ReportEdits.Read(queryCollection)?.Value ?? string.Empty;
       }
 
       public Dictionary<string, Parameter> InlineParameters {

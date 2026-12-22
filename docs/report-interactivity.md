@@ -1,7 +1,7 @@
 # Report interactivity
 
 All report displays share the same shell, controls, and Stimulus controllers,
-including `edit=1` and reports containing global arrangement JavaScript. Table
+including edit mode and reports containing global arrangement JavaScript. Table
 reports use htmx HTML replacement; maps, charts, and calendars use full GET
 navigation through the same query and control code.
 Standard forms and task reviews now use the same approach; see
@@ -38,6 +38,10 @@ recipe is installed), or another table report.
 8. Open Action → Edit on an editable report. Select fields for the editor actions;
    Shift-click selects a range. Drag a column header, or focus it and press
    Alt+Left/Right, to reorder columns. Filters and sorting still refresh in place.
+   The URL stores these edits in the reserved `t-edit` query parameter.
+   For example, `t-edit=h.A.B~r.C` hides fields A and B and renders C as HTML.
+   Reapply edits from bookmarks that use individual edit parameters to save a
+   link in the current format.
 
 ## Where the code lives
 

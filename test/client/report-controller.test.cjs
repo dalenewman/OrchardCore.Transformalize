@@ -46,7 +46,8 @@ function query(controller) {
 test('queries trim text, omit defaults, and preserve repeated facet values', () => {
    const { controller, inputs } = controllerFor([
       ['Name', '  Ada & Bob  '], ['Category', 'A'], ['Category', 'B'],
-      ['All', '*'], ['page', '1'], ['sort', '0d'], ['size', '25'], ['edit', ''],
+      ['All', '*'], ['page', '1'], ['sort', '0d'], ['size', '25'],
+      ['t-edit', 'r.A~o.B.A'], ['r', 'Report filter'],
       ['Records', '123'], ['select-all', 'on']
    ], ['Category', 'All']);
    const result = query(controller);
@@ -54,7 +55,9 @@ test('queries trim text, omit defaults, and preserve repeated facet values', () 
    assert.deepEqual(result.getAll('Category'), ['A', 'B']);
    assert.equal(result.get('sort'), '0d');
    assert.equal(result.get('size'), '25');
-   for (const name of ['All', 'page', 'edit', 'Records', 'select-all']) assert.equal(result.has(name), false);
+   assert.equal(result.get('t-edit'), 'r.A~o.B.A');
+   assert.equal(result.get('r'), 'Report filter');
+   for (const name of ['All', 'page', 'Records', 'select-all']) assert.equal(result.has(name), false);
    assert.equal(inputs.Name.disabled, false);
    assert.equal(query(controller).toString(), result.toString(), 'repeated requests must not mutate or disable the form');
 });
@@ -133,6 +136,7 @@ test('native multiple choices stage until Search, with immediate refresh for sin
 test('full-page display modes use the same cleaned query contract as table fragments', () => {
    const { controller, navigations, inputs } = controllerFor([
       ['Name', '  Ada & Bob  '], ['Category', 'A'], ['Category', 'B'],
+      ['t-edit', 'h.order_id~r.B'], ['Note', '%7E'],
       ['page', '1'], ['Wildcard', '*'], ['sort', '0d'], ['chart-type', 'bar'], ['chart-legend', 'false'], ['Records', '42']
    ]);
    controller.pageValue = 1;
@@ -145,6 +149,8 @@ test('full-page display modes use the same cleaned query contract as table fragm
    assert.equal(prevented, 1);
    assert.equal(url.pathname, '/tenant/t/report/chart/demo');
    assert.equal(url.searchParams.get('Name'), 'Ada & Bob');
+   assert.match(url.search, /t-edit=h\.order_id~r\.B/);
+   assert.equal(url.searchParams.get('Note'), '%7E');
    assert.deepEqual(url.searchParams.getAll('Category'), ['A', 'B']);
    assert.equal(url.searchParams.get('chart-type'), 'bar');
    assert.equal(url.searchParams.get('chart-legend'), 'false');

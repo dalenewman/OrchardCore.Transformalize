@@ -545,8 +545,6 @@ namespace TransformalizeModule.Services {
             return;
          }
 
-         var query = _httpContextAccessor.HttpContext!.Request.Query;
-
          if (process.Entities[0].Fields.Any()) {
             var shortened = Common.GetShortestUniqueVersions(process.Entities[0].Fields.Select(f => f.Name).ToArray());
             for (int i = 0; i < shortened.Length; i++) {
@@ -554,13 +552,19 @@ namespace TransformalizeModule.Services {
             }
          }
 
-         string[] ReadFields(string name) => query[name].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries);
+         var edits = ReportEdits.Read(_httpContextAccessor.HttpContext!.Request.Query)?.Groups;
+         if (edits == null) {
+            return;
+         }
+
+         IEnumerable<string> ReadFields(string name) => (edits.GetValueOrDefault(name) ?? []).Where(src => !string.IsNullOrEmpty(src));
          var hidden = ReadFields("h").ToHashSet();
          IEnumerable<string> VisibleEdits(string name) => ReadFields(name).Where(src => !hidden.Contains(src));
 
          AddSearch(process, VisibleEdits("s"));
          AddSingleFacet(process, VisibleEdits("f1"));
          AddMultipleFacet(process, VisibleEdits("f2"));
+         AddRaw(process, VisibleEdits("r"));
          AddTimeAgo(process, VisibleEdits("ta"));
          AddEllipse(process, VisibleEdits("e"));
          Hide(process, hidden);
@@ -591,6 +595,13 @@ namespace TransformalizeModule.Services {
          process = new Process(xml);
 
          return process;
+      }
+
+      private static void AddRaw(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         var selected = sources.ToHashSet();
+         foreach (var field in process.Entities[0].Fields.Where(f => selected.Contains(f.Src))) {
+            field.Raw = "true";
+         }
       }
 
       private static void AddTimeAgo(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {

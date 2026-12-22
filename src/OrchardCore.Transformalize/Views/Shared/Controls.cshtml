@@ -27,7 +27,6 @@
     var views = new List<PipelineViewModel>();
 
    var auth = Context.RequestServices.GetService<IAuthorizationService>();
-   var edit =  Model.QueryValue("edit") != string.Empty;
    var isSortable = allFields.Any(f => f.Sortable == "true");
 
 }
@@ -59,12 +58,12 @@
                            }
                         }
                         @if(Model.Editable){
-                           if(edit){
-                              @foreach (var command in new[] { ("hide", "Hide"), ("search", "Search"), ("facet", "Facet"), ("facets", "Facets"), ("timeago", "Time Ago"), ("ellipsis", "Ellipsis"), ("clear", "Clear") }) {
+                           if(Model.IsEditing){
+                              @foreach (var command in new[] { ("hide", "Hide"), ("search", "Search"), ("facet", "Facet"), ("facets", "Facets"), ("timeago", "Time Ago"), ("ellipsis", "Ellipsis"), ("raw", "Raw"), ("clear", "Clear") }) {
                                  <button type="button" class="dropdown-item" data-action="report-editor#apply" data-report-editor-command-param="@command.Item1">@command.Item2</button>
                               }
                            } else {
-                              <a class="dropdown-item" rel="edit" href="@Model.NavigationUrl("edit", "1", resetPage: true)">Edit</a>
+                              <a class="dropdown-item" rel="edit" href="@Model.EditUrl">Edit</a>
                            }
                         }
                      </div>
