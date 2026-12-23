@@ -25,21 +25,22 @@
       hx-push-url="@(tableReport ? "true" : null)"
       hx-sync="@(tableReport ? "this:replace" : null)">
 
-   <input id="id_sort" type="hidden" name="sort" value="@(Model.QueryValue("sort"))" />
-   <input id="id_page" type="hidden" name="page" value="@firstEntity.Page" />
-   <input id="id_size" type="hidden" name="size" value="@Model.PageSize" />
-   <input id="id_return_url" type="hidden" name="@Common.ReturnUrlName" value="@(Model.QueryValue(Common.ReturnUrlName))" />
-   <input id="id_last" type="hidden" name="last" value="@Model.QueryValue("last")" />
+   <input id="id_sort" type="hidden" name="@ReportQuery.Sort" value="@Model.QueryValue(ReportQuery.Sort)" />
+   <input id="id_page" type="hidden" name="@ReportQuery.Page" value="@firstEntity.Page" />
+   <input id="id_size" type="hidden" name="@ReportQuery.Size" value="@Model.PageSize" />
+   <input id="id_last" type="hidden" name="@ReportQuery.Last" value="@Model.QueryValue(ReportQuery.Last)" />
    <input type="hidden" name="@ReportViewModel.EditQueryName" value="@Model.EditState" data-report-editor-target="state" />
 
-   @* table browsing *@
-   <input id="id_c" type="hidden" name="c" alt="connection" value="@(Model.QueryValue("c"))" />
-   <input id="id_t" type="hidden" name="t" alt="table" value="@(Model.QueryValue("t"))" />
+   @if (Model.BreadCrumbs.Any()) {
+      <input type="hidden" name="@ReportQuery.BrowseConnection" value="@Model.QueryValue(ReportQuery.BrowseConnection)" />
+      <input type="hidden" name="@ReportQuery.BrowseTable" value="@Model.QueryValue(ReportQuery.BrowseTable)" />
+      <input type="hidden" name="@Common.ReturnUrlName" value="@Model.QueryValue(Common.ReturnUrlName)" />
+   }
 
    @if (Model.Process.Mode == "chart") {
-      <input type="hidden" name="chart-type" value="@(Model.QueryValue("chart-type") is { Length: > 0 } chartType ? chartType : "doughnut")" />
-      <input type="hidden" name="chart-legend" value="@(Model.QueryValue("chart-legend") is { Length: > 0 } chartLegend ? chartLegend : "true")" />
-      <input type="hidden" name="chart-pct" value="@(Model.QueryValue("chart-pct") is { Length: > 0 } chartPct ? chartPct : "false")" />
+      <input type="hidden" name="@ReportQuery.ChartType" value="@(Model.QueryValue(ReportQuery.ChartType) is { Length: > 0 } chartType ? chartType : "doughnut")" />
+      <input type="hidden" name="@ReportQuery.ChartLegend" value="@(Model.QueryValue(ReportQuery.ChartLegend) is { Length: > 0 } chartLegend ? chartLegend : "true")" />
+      <input type="hidden" name="@ReportQuery.ChartPercentage" value="@(Model.QueryValue(ReportQuery.ChartPercentage) is { Length: > 0 } chartPct ? chartPct : "false")" />
    }
 
    @foreach (var parameter in Model.Process.Parameters.Where(p => !p.Prompt && Context.Request.Query[p.Name].ToString() != null).Select(p => p.Name)) {

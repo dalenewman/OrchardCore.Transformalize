@@ -19,7 +19,7 @@ function selection() {
    class FormDataStub extends FormData {
       constructor() {
          super();
-         for (const [key, value] of [['Category', 'A'], ['Category', 'B'], ['Records', 'stale'], ['ActionName', 'stale'], ['ReturnUrl', 'stale'], ['page', '3']]) this.append(key, value);
+         for (const [key, value] of [['Category', 'A'], ['Category', 'B'], ['Records', 'stale'], ['ActionName', 'stale'], ['ReturnUrl', 'stale'], ['t-page', '3']]) this.append(key, value);
       }
    }
    const result = controller('selection', { FormData: FormDataStub });
@@ -68,7 +68,7 @@ test('bulk POST preserves repeated filters and carries one token, action and cur
    assert.deepEqual(data.getAll('ActionName'), ['An action with "quotes"']);
    assert.deepEqual(data.getAll('__RequestVerificationToken'), ['token']);
    assert.equal(data.get('ReturnUrl'), 'http://localhost/report?Category=A&Category=B');
-   assert.equal(data.get('page'), '3');
+   assert.equal(data.get('t-page'), '3');
    assert.equal(data.has('select-all'), false);
 });
 

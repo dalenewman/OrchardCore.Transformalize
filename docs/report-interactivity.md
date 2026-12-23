@@ -17,7 +17,7 @@ choice lasts for the current page; form location maps use their existing style.
 
 ## Try it
 
-Run the Site project, sign in, and open `/t/report/northwind?size=25` (if the sample
+Run the Site project, sign in, and open `/t/report/northwind?t-size=25` (if the sample
 recipe is installed), or another table report.
 
 1. Enter a text filter and press Enter. The report refreshes in place, returns to
@@ -79,6 +79,17 @@ behavior. They do not embed executable application logic in the Razor markup.
 Query cleanup operates on request FormData instead of disabling live controls.
 Empty values and whole-value `*` wildcards are always omitted, including after
 choosing All or Clear. Generated navigation links and chart clicks also omit them.
+
+The module reserves the `t-` prefix for report controls, regardless of case.
+Facet and search parameters use their field names. For example,
+`?size=Large&t-size=50&t-page=2` selects the Large facet and shows the second
+page of 50 rows. Use `t-sort` for sorting, `t-last` for filter focus,
+and `t-chart-type`, `t-chart-legend`, and `t-chart-pct` for chart display.
+Browse links select the connection and table with `t-con` and `t-tab`,
+as in `?t-con=Warehouse&t-tab=dbo.Orders`. The breadcrumb uses `ReturnUrl`
+to return to the filtered table list. Update bookmarked control keys to their
+prefixed names. Report diagnostics use `/t/report/log/{ContentItemId}`.
+
 Repeated concrete facet values, sort expressions, tenant paths,
 and unpaged reports are preserved. Each refresh replaces filters and results
 together, so facet counts cannot drift from the table. Row selection resets on
@@ -231,7 +242,7 @@ It does not exercise authenticated arrangements or live Mapbox/Google services.
 
 Wildcard cleanup browser checks use the production report controller and widgets:
 starting with the crime-report wildcard query, Clear yields only
-`?sort=Id.d` for both htmx and full-page navigation when the configured default
+the sort control for both htmx and full-page navigation when the configured default
 page size is 25. Selecting a concrete
 facet includes it; returning to All removes it while retaining focus metadata.
 
@@ -274,8 +285,8 @@ Authenticated browser checks on the live crime report confirmed the inherited
 25-row default, clean links when selecting that default, and a 50-row table →
 chart → district/beat slice filters → table round trip (450 matching records).
 A further grid slice reduced the chart to 12 records; returning to the table kept
-25 selected and omitted `size`, wildcard filters, and chart display options from
-the URL. An incoming `size=1` rendered 25 rows with 25 selected; choosing that
+25 selected and omitted the page size, wildcard filters, and chart display options
+from the URL. An incoming page size of 1 rendered 25 rows with 25 selected; choosing that
 default removed the invalid parameter. No browser console errors were observed
 during these checks.
 

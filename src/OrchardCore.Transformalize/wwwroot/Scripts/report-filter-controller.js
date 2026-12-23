@@ -19,7 +19,7 @@
          this.triggerTarget.hidden = false;
          this.setBusy(this.boundary?.getAttribute('aria-busy') === 'true');
          // The parent may connect before this child has replaced the native select.
-         if (this.element.closest('form')?.elements.namedItem('last')?.value === this.selectTarget.name) {
+         if (this.element.closest('form')?.elements.namedItem('t-last')?.value === this.selectTarget.name) {
             this.triggerTarget.focus({ preventScroll: true });
          }
       }

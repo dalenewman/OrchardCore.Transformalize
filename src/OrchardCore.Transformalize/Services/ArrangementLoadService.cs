@@ -63,8 +63,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // modify entities for output/export differences
@@ -110,8 +110,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // disable internal actions
@@ -146,8 +146,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // disable internal actions
@@ -211,8 +211,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // disable internal actions
@@ -344,8 +344,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          var o = process.GetOutputConnection();
@@ -540,9 +540,9 @@ namespace TransformalizeModule.Services {
       /// <param name="process">the transformalize report process</param>
       /// <param name="parameters">incoming parameters</param>
       internal static void EnforcePageSize(Process process, IDictionary<string, string> parameters, ReportPaging paging) {
-         var page = parameters.TryGetValue("page", out var rawPage) && int.TryParse(rawPage, out var parsedPage)
+         var page = parameters.TryGetValue(ReportQuery.Page, out var rawPage) && int.TryParse(rawPage, out var parsedPage)
             && parsedPage > 0 ? parsedPage : 1;
-         var size = paging.NormalizeSize(parameters.TryGetValue("size", out var rawSize) ? rawSize : null);
+         var size = paging.NormalizeSize(parameters.TryGetValue(ReportQuery.Size, out var rawSize) ? rawSize : null);
          foreach (var entity in process.Entities) {
             entity.Page = page;
             entity.Size = size;

@@ -3,15 +3,12 @@ using System.Text.RegularExpressions;
 
 namespace TransformalizeModule.Models {
    internal static class ReportEdits {
-      public const string QueryName = "t-edit";
       public const string Empty = "1";
 
       private static readonly string[] Operations = ["h", "s", "f1", "f2", "ta", "e", "r", "o"];
 
-      public static bool IsQueryName(string name) => QueryName.Equals(name, StringComparison.OrdinalIgnoreCase);
-
       public static (string Value, Dictionary<string, string[]> Groups)? Read(IQueryCollection query) {
-         var values = query[QueryName];
+         var values = query[ReportQuery.Edit];
          var value = values.Count == 1 ? values[0]?.Trim() : null;
          if (string.IsNullOrEmpty(value)) {
             return null;

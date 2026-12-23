@@ -9,7 +9,7 @@ using TransformalizeModule.Models;
 namespace TransformalizeModule.ViewModels {
    public class ReportViewModel {
 
-      public const string EditQueryName = ReportEdits.QueryName;
+      public const string EditQueryName = ReportQuery.Edit;
 
       private Dictionary<string, Parameter> _parameterLookup;
       private Dictionary<string, Parameter> _inlines;
@@ -19,7 +19,7 @@ namespace TransformalizeModule.ViewModels {
 
       public TransformalizeSettings Settings { get; set; } = new();
       public ReportPaging Paging => ReportPaging.For(Part, Settings, Process.Mode);
-      public int PageSize => Paging.NormalizeSize(QueryValue("size"));
+      public int PageSize => Paging.NormalizeSize(QueryValue(ReportQuery.Size));
 
       // temps
       public bool EnableInlineParameters { get; set; } = true;
@@ -36,8 +36,8 @@ namespace TransformalizeModule.ViewModels {
 
       public string NavigationUrl(string name, string value, bool resetPage = false) {
          var query = _queryCollection.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
-         if (resetPage) query.Remove("page");
-         if (name == "page" && value == "1") {
+         if (resetPage) query.Remove(ReportQuery.Page);
+         if (name == ReportQuery.Page && value == "1") {
             query.Remove(name);
          } else {
             query[name] = new StringValues(value);
@@ -46,20 +46,20 @@ namespace TransformalizeModule.ViewModels {
       }
 
       public string ViewUrl(string path, string mode) {
-         var query = _queryCollection.ToDictionary(pair => pair.Key, pair => pair.Value);
-         if (mode != Process.Mode) query.Remove("page");
+         var query = _queryCollection.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+         if (mode != Process.Mode) query.Remove(ReportQuery.Page);
          if (mode != "chart") {
-            foreach (var name in new[] { "chart-type", "chart-legend", "chart-pct" }) query.Remove(name);
+            foreach (var name in new[] { ReportQuery.ChartType, ReportQuery.ChartLegend, ReportQuery.ChartPercentage }) query.Remove(name);
          }
-         if (mode != "chart" && !ReportPaging.For(Part, Settings, mode).FetchPaged) query["page"] = "0";
+         if (mode != "chart" && !ReportPaging.For(Part, Settings, mode).FetchPaged) query[ReportQuery.Page] = "0";
          return CleanUrl(path, query, mode);
       }
 
       private string CleanUrl(string path, Dictionary<string, StringValues> query, string mode) {
-         var size = ReportPaging.For(Part, Settings, mode).SizeParameter(query.GetValueOrDefault("size").ToString());
-         if (size.Length == 0) query.Remove("size");
-         else query["size"] = size;
-         if (mode == "chart" || query.GetValueOrDefault("page") == "1") query.Remove("page");
+         var size = ReportPaging.For(Part, Settings, mode).SizeParameter(query.GetValueOrDefault(ReportQuery.Size).ToString());
+         if (size.Length == 0) query.Remove(ReportQuery.Size);
+         else query[ReportQuery.Size] = size;
+         if (mode == "chart" || query.GetValueOrDefault(ReportQuery.Page) == "1") query.Remove(ReportQuery.Page);
          // Wildcards mean no filtering, including when copied from an older URL.
          var cleaned = query.ToDictionary(pair => pair.Key,
             pair => new StringValues(pair.Value.Where(v => !string.IsNullOrWhiteSpace(v) && v.Trim() != "*").ToArray()));

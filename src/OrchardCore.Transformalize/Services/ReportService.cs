@@ -108,26 +108,27 @@ namespace TransformalizeModule.Services {
             if (_httpContextAccessor.HttpContext!.User.IsInRole("Administrator")) {
 
                var req = _httpContextAccessor.HttpContext.Request;
+               var browsePath = req.PathBase.Add(req.Path).ToString();
 
                if (TryConnection(out Connection connection)) {
 
-                  response.BreadCrumbs.Add(new BreadCrumb("Browse", req.Path));
+                  response.BreadCrumbs.Add(new BreadCrumb("Browse", browsePath));
 
                   if (TryTable(out string schema, out string table)) {
-                     if (TryReturnUrl(out string returnUrl)) {
+                     if (TryBrowseReturnUrl(out string returnUrl)) {
                         response.BreadCrumbs.Add(new BreadCrumb(connection.Name, returnUrl));
                      } else {
-                        response.BreadCrumbs.Add(new BreadCrumb(connection.Name, QueryHelpers.AddQueryString(req.Path, "c", connection.Name)));
+                        response.BreadCrumbs.Add(new BreadCrumb(connection.Name, QueryHelpers.AddQueryString(browsePath, ReportQuery.BrowseConnection, connection.Name)));
                      }
                      await PrepareTableAsync(response, connection, schema, table);
                      response.Editable = true;
                   } else {
-                     PrepareTables(response, connection, $"{req.Path}{req.QueryString}");
+                     PrepareTables(response, connection, $"{browsePath}{req.QueryString}");
                   }
 
                } else {
-                  response.BreadCrumbs.Add(new BreadCrumb("Browse", req.Path));
-                  PrepareConnections(response, $"{req.Path}{req.QueryString}");
+                  response.BreadCrumbs.Add(new BreadCrumb("Browse", browsePath));
+                  PrepareConnections(response, $"{browsePath}{req.QueryString}");
                }
 
             } else {
@@ -200,8 +201,8 @@ namespace TransformalizeModule.Services {
       private bool TryTable(out string schema, out string table) {
          schema = string.Empty;
          table = string.Empty;
-         if (_parameters.ContainsKey("t") && !string.IsNullOrWhiteSpace(_parameters["t"])) {
-            table = _parameters["t"].Trim();
+         if (_parameters.TryGetValue(ReportQuery.BrowseTable, out var selection) && !string.IsNullOrWhiteSpace(selection)) {
+            table = selection.Trim();
             if (table.Contains('.')) {
                // handle schema.table format
                var parts = table.Split('.');
@@ -217,10 +218,10 @@ namespace TransformalizeModule.Services {
 
       private bool TryConnection(out Connection connection) {
          connection = new Connection();
-         if (_parameters.ContainsKey("c")) {
-            if (_settings.Connections.ContainsKey(_parameters["c"])) {
-               connection = _settings.Connections[_parameters["c"]];
-            } else if (_parameters["c"] == Common.OrchardConnectionName) {
+         if (_parameters.TryGetValue(ReportQuery.BrowseConnection, out var name)) {
+            if (_settings.Connections.TryGetValue(name, out var configuredConnection)) {
+               connection = configuredConnection;
+            } else if (name == Common.OrchardConnectionName) {
                using (var cn = _dbConnectionAccessor.CreateConnection()) {
                   connection.ConnectionString = cn.ConnectionString;
                   connection.Name = Common.OrchardConnectionName;
@@ -264,6 +265,9 @@ namespace TransformalizeModule.Services {
       }
 
       private void PrepareConnections(TransformalizeResponse<TransformalizeReportPart> response, string currentUrl) {
+
+         currentUrl = new Flurl.Url(currentUrl)
+            .RemoveQueryParams(ReportQuery.BrowseConnection, ReportQuery.BrowseTable, Common.ReturnUrlName, ReportQuery.BrowseSave);
 
          // Create Connections Browser
          response.ContentItem = new ContentItem();
@@ -311,7 +315,7 @@ namespace TransformalizeModule.Services {
 
          foreach (var c in _settings.Process.Connections.Where(c => c.Browse).OrderBy(c => c.Name)) {
 
-            var newUrl = QueryHelpers.AddQueryString(currentUrl, "c", c.Name);
+            var newUrl = QueryHelpers.AddQueryString(currentUrl, ReportQuery.BrowseConnection, c.Name);
 
             var database = c.Provider == "sqlite" ? c.File : c.Database;
             process.Entities[0].Rows.Add(new Transformalize.Impl.CfgRow(["Name", "Provider", "Database"]) {
@@ -334,7 +338,7 @@ namespace TransformalizeModule.Services {
       private static void AddOrchardConnection(string currentUrl, Process process) {
          if (!process.Connections.Exists(c => c.Name == Common.OrchardConnectionName)) {
 
-            var newUrl = QueryHelpers.AddQueryString(currentUrl, "c", Common.OrchardConnectionName);
+            var newUrl = QueryHelpers.AddQueryString(currentUrl, ReportQuery.BrowseConnection, Common.OrchardConnectionName);
 
             process.Entities[0].Rows.Add(new Transformalize.Impl.CfgRow(["Name", "Provider", "Database"]) {
                Map = new Dictionary<string, short> {
@@ -357,7 +361,9 @@ namespace TransformalizeModule.Services {
          var originalName = connection.Name;
          process.Connections.First().Name = "input";
 
-         var modifiedUrl = new Flurl.Url(currentUrl).RemoveQueryParams("size", "sort", "page").ToString();
+         var tablesUrl = new Flurl.Url(currentUrl).RemoveQueryParams(ReportQuery.BrowseTable, Common.ReturnUrlName, ReportQuery.BrowseSave);
+         var returnUrl = Uri.EscapeDataString(tablesUrl.ToString());
+         var modifiedUrl = tablesUrl.RemoveQueryParams(ReportQuery.Size, ReportQuery.Sort, ReportQuery.Page).ToString();
 
          var separator = modifiedUrl.Contains('?') ? "&" : "?";
 
@@ -378,7 +384,7 @@ namespace TransformalizeModule.Services {
                      Type = "string",
                      Length= "128",
                      Raw = true,
-                     T = $"format(<a href=\"{modifiedUrl}{separator}t={{name}}&{Common.ReturnUrlName}={Uri.EscapeDataString(currentUrl)}\">{{name}}</a>)",
+                     T = $"format(<a href=\"{modifiedUrl}{separator}{ReportQuery.BrowseTable}={{name}}&{Common.ReturnUrlName}={returnUrl}\">{{name}}</a>)",
                      Parameter = "search"
                   },
                   new Field {
@@ -421,7 +427,7 @@ namespace TransformalizeModule.Services {
                   Type = "string",
                   Length= "128",
                   Raw = true,
-                  T = $"copy(table_schema,table_name).format(<a href=\"{modifiedUrl}{separator}t={{table_schema}}.{{table_name}}&{Common.ReturnUrlName}={Uri.EscapeDataString(currentUrl)}\">{{table_name}}</a>)",
+                  T = $"copy(table_schema,table_name).format(<a href=\"{modifiedUrl}{separator}{ReportQuery.BrowseTable}={{table_schema}}.{{table_name}}&{Common.ReturnUrlName}={returnUrl}\">{{table_name}}</a>)",
                   Parameter = "search"
                },
                new Field {
@@ -460,7 +466,7 @@ namespace TransformalizeModule.Services {
 
          process.Load();
 
-         if (Requested("save", "true")) {
+         if (Requested(ReportQuery.BrowseSave, "true")) {
 
             response.ContentItem = new ContentItem();
             process = await ComposeArrangementAsync(response, process, table);
@@ -730,15 +736,9 @@ namespace TransformalizeModule.Services {
          return xDocument.ToString();
       }
 
-      private bool TryReturnUrl(out string returnUrl) {
-         returnUrl = string.Empty;
-         var req = _httpContextAccessor.HttpContext.Request;
-
-         if (req.Query.ContainsKey(Common.ReturnUrlName) && !string.IsNullOrWhiteSpace(req.Query[Common.ReturnUrlName].ToString())) {
-            returnUrl = Uri.UnescapeDataString(req.Query[Common.ReturnUrlName].ToString());
-            return true;
-         }
-         return false;
+      private bool TryBrowseReturnUrl(out string returnUrl) {
+         returnUrl = _httpContextAccessor.HttpContext!.Request.Query[Common.ReturnUrlName].ToString();
+         return !string.IsNullOrWhiteSpace(returnUrl);
       }
 
    }

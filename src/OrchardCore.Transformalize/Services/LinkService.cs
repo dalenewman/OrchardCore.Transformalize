@@ -20,28 +20,28 @@ namespace TransformalizeModule.Services {
          url.Path = actionUrl;
 
          if (paging != null) {
-            var size = paging.SizeParameter(_contextAccessor.HttpContext.Request.Query["size"].ToString());
-            if (size.Length == 0) url.RemoveQueryParam("size");
-            else url.SetQueryParam("size", size);
+            var size = paging.SizeParameter(_contextAccessor.HttpContext.Request.Query[ReportQuery.Size].ToString());
+            if (size.Length == 0) url.RemoveQueryParam(ReportQuery.Size);
+            else url.SetQueryParam(ReportQuery.Size, size);
          }
 
          if (everything) {
-            url.SetQueryParam("page", 0);
+            url.SetQueryParam(ReportQuery.Page, 0);
          } else {
-            if (_contextAccessor.HttpContext.Request.Query.ContainsKey("size")) {
-               var qSize = _contextAccessor.HttpContext.Request.Query["size"].ToString() ?? string.Empty;
+            if (_contextAccessor.HttpContext.Request.Query.ContainsKey(ReportQuery.Size)) {
+               var qSize = _contextAccessor.HttpContext.Request.Query[ReportQuery.Size].ToString() ?? string.Empty;
                if (!int.TryParse(qSize, out _)) {
-                  url.RemoveQueryParam("size");
+                  url.RemoveQueryParam(ReportQuery.Size);
                }
             }
-            if (_contextAccessor.HttpContext.Request.Query.ContainsKey("page")) {
-               var qPage = _contextAccessor.HttpContext.Request.Query["page"].ToString() ?? string.Empty;
+            if (_contextAccessor.HttpContext.Request.Query.ContainsKey(ReportQuery.Page)) {
+               var qPage = _contextAccessor.HttpContext.Request.Query[ReportQuery.Page].ToString() ?? string.Empty;
                if (int.TryParse(qPage, out int page)) {
                   if(page <= 1) {
-                     url.RemoveQueryParam("page");
+                     url.RemoveQueryParam(ReportQuery.Page);
                   }
                } else {
-                  url.RemoveQueryParam("page");
+                  url.RemoveQueryParam(ReportQuery.Page);
                }
             }
          }

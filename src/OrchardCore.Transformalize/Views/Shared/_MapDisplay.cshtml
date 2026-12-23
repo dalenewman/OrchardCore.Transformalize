@@ -117,8 +117,9 @@
 
          var loadData = function (fitBounds) {
             $('#busy').show();
-            url = url + (url.indexOf('?') > -1 ? '&' : '?') + 'random=' + Math.random();
-            $.getJSON(url, function (data) {
+            const dataUrl = new URL(url, window.location.href);
+            dataUrl.searchParams.set('@ReportQuery.Random', Math.random());
+            $.getJSON(dataUrl.href, function (data) {
 
                // filter out zeroes
                var zeroes = 0;

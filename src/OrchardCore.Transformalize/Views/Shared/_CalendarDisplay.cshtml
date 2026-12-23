@@ -62,8 +62,9 @@
          $('#id_calendar').height(Math.round($(window).height() * .71));
 
          var renderCalendar = function () {
-            dataUrl = dataUrl + (dataUrl.indexOf('?') > -1 ? '&' : '?') + 'random=' + Math.random();
-            $.getJSON( dataUrl, function(data) {
+            const requestUrl = new URL(dataUrl, window.location.href);
+            requestUrl.searchParams.set('@ReportQuery.Random', Math.random());
+            $.getJSON(requestUrl.href, function(data) {
                data = TransformalizeReportWidgets.calendarEvents(data);
                var options = {
                   format12: true,

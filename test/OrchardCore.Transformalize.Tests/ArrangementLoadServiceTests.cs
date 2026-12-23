@@ -11,7 +11,7 @@ namespace OrchardCore.Transformalize.Tests {
       [TestMethod]
       public void EnforcePageSize_ClampsOversizedPageToMax() {
          var process = CreateProcessWithOneEntity();
-         var parameters = new Dictionary<string, string> { { "size", "99999" }, { "page", "1" } };
+         var parameters = new Dictionary<string, string> { { "t-size", "99999" }, { "t-page", "1" } };
 
          ArrangementLoadService.EnforcePageSize(process, parameters, new ReportPaging([10, 20, 25, 100]));
 
@@ -21,7 +21,7 @@ namespace OrchardCore.Transformalize.Tests {
       [TestMethod]
       public void EnforcePageSize_ZeroSizeDefaultsToMin() {
          var process = CreateProcessWithOneEntity();
-         var parameters = new Dictionary<string, string> { { "size", "0" }, { "page", "1" } };
+         var parameters = new Dictionary<string, string> { { "t-size", "0" }, { "t-page", "1" } };
 
          ArrangementLoadService.EnforcePageSize(process, parameters, new ReportPaging([10, 20, 25, 100]));
 
@@ -35,7 +35,7 @@ namespace OrchardCore.Transformalize.Tests {
       [DataRow("5", 5, DisplayName = "Valid page is preserved")]
       public void EnforcePageSize_PageParsing(string pageValue, int expectedPage) {
          var process = CreateProcessWithOneEntity();
-         var parameters = new Dictionary<string, string> { { "page", pageValue } };
+         var parameters = new Dictionary<string, string> { { "t-page", pageValue } };
 
          ArrangementLoadService.EnforcePageSize(process, parameters, new ReportPaging([10, 20, 25, 100]));
 
@@ -47,7 +47,7 @@ namespace OrchardCore.Transformalize.Tests {
          var process = new Process();
          process.Entities.Add(new Entity { Name = "A" });
          process.Entities.Add(new Entity { Name = "B" });
-         var parameters = new Dictionary<string, string> { { "page", "3" }, { "size", "25" } };
+         var parameters = new Dictionary<string, string> { { "t-page", "3" }, { "t-size", "25" } };
 
          ArrangementLoadService.EnforcePageSize(process, parameters, new ReportPaging([10, 20, 25, 100]));
 

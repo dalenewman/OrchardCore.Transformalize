@@ -41,7 +41,7 @@
                   }
                </tr>
                @if (isSortable) {
-                  var expression = Context.Request.Query["sort"].ToString() ?? string.Empty;
+                  var expression = Context.Request.Query[ReportQuery.Sort].ToString() ?? string.Empty;
                   <tr class="tablesorter-ignoreRow">
                      @if (Model.Part.BulkActions.Value) {
                         <td class="sorter">&nbsp;</td>

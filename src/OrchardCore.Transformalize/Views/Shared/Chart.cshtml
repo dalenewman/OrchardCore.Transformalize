@@ -12,9 +12,9 @@
         return;
     }
 
-    var chartType = Context.Request.Query["chart-type"].FirstOrDefault() ?? "doughnut";
-    var displayLegend = (Context.Request.Query["chart-legend"].FirstOrDefault() ?? "true") != "false";
-    var showPercentage = (Context.Request.Query["chart-pct"].FirstOrDefault() ?? "false") == "true";
+    var chartType = Context.Request.Query[ReportQuery.ChartType].FirstOrDefault() ?? "doughnut";
+    var displayLegend = (Context.Request.Query[ReportQuery.ChartLegend].FirstOrDefault() ?? "true") != "false";
+    var showPercentage = (Context.Request.Query[ReportQuery.ChartPercentage].FirstOrDefault() ?? "false") == "true";
 }
 
 <style asp-name="dashboard-charts"></style>

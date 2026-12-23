@@ -27,7 +27,7 @@ public class ReportPagingTests {
       var paging = ReportPaging.For(new TransformalizeReportPart(), Settings(), "report");
       var process = new Process { Entities = [new Entity { Name = "rows", Size = 1 }] };
       var parameters = new Dictionary<string, string>();
-      if (requested != null) parameters["size"] = requested;
+      if (requested != null) parameters["t-size"] = requested;
 
       ArrangementLoadService.EnforcePageSize(process, parameters, paging);
 
@@ -38,44 +38,44 @@ public class ReportPagingTests {
 
    [DataTestMethod]
    [DataRow("", 25, false)]
-   [DataRow("?size=25", 25, false)]
-   [DataRow("?size=1", 25, false)]
-   [DataRow("?size=50", 50, true)]
+   [DataRow("?t-size=25", 25, false)]
+   [DataRow("?t-size=1", 25, false)]
+   [DataRow("?t-size=50", 50, true)]
    public void ChartFetchSizeNeverBecomesUserPagingState(string query, int expectedSize, bool explicitSize) {
       var model = Model(query, "chart");
       model.Process.Entities[0].Size = 1; // The chart loader intentionally fetches one row.
 
       Assert.AreEqual(expectedSize, model.PageSize);
       var filtered = QueryHelpers.ParseQuery(model.NavigationUrl("district", "7").Split('?')[1]);
-      Assert.AreEqual(explicitSize, filtered.ContainsKey("size"));
-      if (explicitSize) Assert.AreEqual("50", filtered["size"].ToString());
+      Assert.AreEqual(explicitSize, filtered.ContainsKey("t-size"));
+      if (explicitSize) Assert.AreEqual("50", filtered["t-size"].ToString());
 
       var returned = QueryHelpers.ParseQuery(model.ViewUrl("/tenant/t/report/crime", "report").Split('?').ElementAtOrDefault(1));
-      Assert.AreEqual(explicitSize, returned.ContainsKey("size"));
+      Assert.AreEqual(explicitSize, returned.ContainsKey("t-size"));
       Assert.IsFalse(returned.Values.Any(values => values.ToString() == "1"));
    }
 
    [TestMethod]
    public void ChartRoundTripKeepsFiltersAndSelectedSizeButResetsModeSpecificState() {
-      var table = Model("?Category=A&Category=B&size=50&page=3", "report");
+      var table = Model("?Category=A&Category=B&t-size=50&t-page=3", "report");
       var chartUrl = table.ViewUrl("/tenant/t/report/chart/crime", "chart");
-      Assert.IsFalse(QueryHelpers.ParseQuery(chartUrl.Split('?')[1]).ContainsKey("page"));
-      var chart = Model("?Category=A&Category=B&size=50&page=0&chart-type=bar&chart-legend=false&chart-pct=true", "chart");
+      Assert.IsFalse(QueryHelpers.ParseQuery(chartUrl.Split('?')[1]).ContainsKey("t-page"));
+      var chart = Model("?Category=A&Category=B&t-size=50&t-page=0&t-chart-type=bar&t-chart-legend=false&t-chart-pct=true", "chart");
       chart.Process.Entities[0].Size = 1;
       var returned = QueryHelpers.ParseQuery(chart.ViewUrl("/tenant/t/report/crime", "report").Split('?')[1]);
       CollectionAssert.AreEqual(new[] { "A", "B" }, returned["Category"].ToArray());
-      Assert.AreEqual("50", returned["size"].ToString());
-      foreach (var name in new[] { "page", "chart-type", "chart-legend", "chart-pct" }) Assert.IsFalse(returned.ContainsKey(name), name);
+      Assert.AreEqual("50", returned["t-size"].ToString());
+      foreach (var name in new[] { "t-page", "t-chart-type", "t-chart-legend", "t-chart-pct" }) Assert.IsFalse(returned.ContainsKey(name), name);
    }
 
    [TestMethod]
    public void ReportOverridesAndInheritedModuleDefaultsUseTheSamePolicy() {
-      var model = Model("?size=25", "report");
-      Assert.IsFalse(model.NavigationUrl("page", "2").Contains("size="));
+      var model = Model("?t-size=25", "report");
+      Assert.IsFalse(model.NavigationUrl("t-page", "2").Contains("t-size="));
       model.Part.PageSizes.Text = "40,80";
       Assert.AreEqual(40, model.PageSize);
-      Assert.IsFalse(model.NavigationUrl("page", "2").Contains("size="));
-      Assert.IsTrue(model.NavigationUrl("size", "80").Contains("size=80"));
+      Assert.IsFalse(model.NavigationUrl("t-page", "2").Contains("t-size="));
+      Assert.IsTrue(model.NavigationUrl("t-size", "80").Contains("t-size=80"));
       model.Process.Mode = "chart";
       model.Part.PageSizesExtended.Text = "0";
       Assert.AreEqual(40, model.PageSize);
@@ -84,22 +84,22 @@ public class ReportPagingTests {
 
    [TestMethod]
    public void UnpagedVisualizationsKeepThePreferenceForReturningToATable() {
-      var model = Model("?size=50&page=0", "map");
+      var model = Model("?t-size=50&t-page=0", "map");
       model.Part.PageSizesExtended.Text = "0";
       Assert.IsFalse(model.Paging.FetchPaged);
       Assert.AreEqual(50, model.PageSize);
       var returned = QueryHelpers.ParseQuery(model.ViewUrl("/tenant/t/report/crime", "report").Split('?')[1]);
-      Assert.AreEqual("50", returned["size"].ToString());
-      Assert.IsFalse(returned.ContainsKey("page"));
+      Assert.AreEqual("50", returned["t-size"].ToString());
+      Assert.IsFalse(returned.ContainsKey("t-page"));
    }
 
    [TestMethod]
    public void DisabledPagingDoesNotExposeAnInternalEntitySize() {
-      var model = Model("?size=1", "chart");
+      var model = Model("?t-size=1", "chart");
       model.Part.PageSizes.Text = "0";
       Assert.IsFalse(model.Paging.Enabled);
       Assert.AreEqual(0, model.PageSize);
-      Assert.IsFalse(model.ViewUrl("/tenant/t/report/crime", "report").Contains("size="));
+      Assert.IsFalse(model.ViewUrl("/tenant/t/report/crime", "report").Contains("t-size="));
    }
 
    private static TransformalizeSettings Settings() => new() { DefaultPageSizes = "25,50,100" };

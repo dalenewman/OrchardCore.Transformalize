@@ -33,7 +33,12 @@ namespace TransformalizeModule.Controllers {
       }
 
       [HttpGet]
-      public async Task<ActionResult> Index(string contentItemId, bool log = false) {
+      public Task<ActionResult> Index(string contentItemId) => RenderAsync(contentItemId, log: false);
+
+      [HttpGet]
+      public Task<ActionResult> Log(string contentItemId) => RenderAsync(contentItemId, log: true);
+
+      private async Task<ActionResult> RenderAsync(string contentItemId, bool log) {
 
          Response.Headers.Append("Vary", "HX-Request, HX-Target, HX-History-Restore-Request");
 
@@ -69,11 +74,6 @@ namespace TransformalizeModule.Controllers {
 
          return View(model);
 
-      }
-
-      [HttpGet]
-      public async Task<ActionResult> Log(string contentItemId) {
-         return await Index(contentItemId, log: true);
       }
 
       [HttpGet]

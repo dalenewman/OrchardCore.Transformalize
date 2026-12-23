@@ -65,9 +65,10 @@ namespace TransformalizeModule.Services.Modifiers {
             }
          }
 
-         if (parameterSet.Collection.SubNodes.Any(parameter =>
-            parameter.TryAttribute("name", out var name) && ReportEdits.IsQueryName(name.Value.ToString()))) {
-            logger.Error($"'{ReportEdits.QueryName}' is reserved for report edits. Use a different report parameter name.");
+         foreach (var parameter in parameterSet.Collection.SubNodes) {
+            if (parameter.TryAttribute("name", out var name) && ReportQuery.IsReserved(name.Value.ToString())) {
+               logger.Error($"Report parameter '{name.Value}' uses the reserved 't-' prefix. Use a different report parameter name.");
+            }
          }
       }
 

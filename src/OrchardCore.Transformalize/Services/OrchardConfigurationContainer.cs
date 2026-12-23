@@ -64,8 +64,8 @@ namespace TransformalizeModule.Services {
 
          var combinedParameters = parameters ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
          var isReport = item.ContentItem.Has(nameof(TransformalizeReportPart));
-         if (isReport && combinedParameters.Keys.Any(ReportEdits.IsQueryName)) {
-            combinedParameters = combinedParameters.Where(parameter => !ReportEdits.IsQueryName(parameter.Key))
+         if (isReport && combinedParameters.Keys.Any(ReportQuery.IsReserved)) {
+            combinedParameters = combinedParameters.Where(parameter => !ReportQuery.IsReserved(parameter.Key))
                .ToDictionary(parameter => parameter.Key, parameter => parameter.Value, StringComparer.OrdinalIgnoreCase);
          }
 
