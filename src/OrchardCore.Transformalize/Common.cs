@@ -632,9 +632,7 @@ namespace TransformalizeModule {
             extension = extension.Substring(1);
          }
 
-         string mime;
-
-         return _mappings.TryGetValue(extension, out mime) ? mime : "application/octet-stream";
+         return _mappings.TryGetValue(extension, out var mime) ? mime : "application/octet-stream";
       }
 
       public static bool HasMimeType(string extension) {

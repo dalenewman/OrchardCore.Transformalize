@@ -30,7 +30,7 @@ namespace TransformalizeModule.Services.Transforms {
             Run = false;
             Context.Error($"{nameof(UserIdTransform)} requires an instance of IHttpContextAccessor");
          } else {
-            User user;
+            User? user;
             if (httpContext.HttpContext != null && httpContext.HttpContext.Items.ContainsKey("TransformalizeUser")) {
                user = httpContext.HttpContext.Items["TransformalizeUser"] as User;
             } else {

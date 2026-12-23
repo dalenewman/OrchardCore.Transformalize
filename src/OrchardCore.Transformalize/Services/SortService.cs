@@ -31,7 +31,7 @@ namespace TransformalizeModule.Services {
         }
 
         public void AddSortToEntity(TransformalizeReportPart part, Entity entity, string expression) {
-            string orderBy = null;
+            string? orderBy = null;
             var fields = entity.GetAllOutputFields().Where(f=>!f.System && f.Alias != part.BulkActionValueField.Text).ToArray();
             foreach (var field in fields) {
                 if (field.Sortable == "false") {

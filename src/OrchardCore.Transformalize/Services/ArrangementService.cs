@@ -35,7 +35,7 @@ namespace TransformalizeModule.Services {
             return null;
          }
 
-         ContentItem contentItem = null;
+         ContentItem? contentItem = null;
          if (idOrAlias.Length == Common.IdLength) {
             contentItem = await _contentManager.GetAsync(idOrAlias);
          }

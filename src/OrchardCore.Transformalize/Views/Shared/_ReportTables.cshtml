@@ -12,7 +12,7 @@
 @foreach (var entity in Model.Process.Entities) {
 
    Field[] fields;
-   Field bulkActionValueField = null;
+   Field? bulkActionValueField = null;
    if (Model.Part.BulkActions.Value && entity.TryGetField(Model.Part.BulkActionValueField.Text, out bulkActionValueField)) {
       fields = firstEntity.GetAllOutputFields().Where(f => !f.System && f.Alias != bulkActionValueField.Alias).ToArray();
    } else {
