@@ -28,11 +28,11 @@ namespace TransformalizeModule.Services {
          return _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
-      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string,string> parameters = null) {
+      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string,string>? parameters = null) {
          return await _loadService.LoadForParametersAsync(contentItem, parameters);
       }
 
-      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string> parameters = null, string format = null) {
+      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null, string? format = null) {
          return await _loadService.LoadForFormAsync(contentItem, parameters, format);
       }
 

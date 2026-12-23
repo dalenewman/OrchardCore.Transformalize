@@ -29,7 +29,7 @@ namespace TransformalizeModule.Services {
          return _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
-      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string format) {
+      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string? format) {
          return await _loadService.LoadForSchemaAsync(contentItem, format);
       }
 

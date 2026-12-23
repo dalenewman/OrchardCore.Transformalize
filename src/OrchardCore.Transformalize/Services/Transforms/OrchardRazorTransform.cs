@@ -37,14 +37,16 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly IMemoryCache _memoryCache;
       private readonly ISignal _signal;
 
-      public OrchardRazorTransform(IContext context = null, IMemoryCache memoryCache = null, ISignal signal = null) : base(context, null) {
+      // The return type is taken from the field when this transform runs.
+      public OrchardRazorTransform(IContext? context = null, IMemoryCache? memoryCache = null, ISignal? signal = null) : base(context, null!) {
 
          if (IsMissingContext()) {
             return;
          }
 
-         _memoryCache = memoryCache;
-         _signal = signal;
+         // The container supplies these services for executable instances.
+         _memoryCache = memoryCache!;
+         _signal = signal!;
 
          Returns = Context.Field.Type;
 

@@ -131,36 +131,38 @@ namespace TransformalizeModule {
 
       public void RouteBulkActions(IEndpointRouteBuilder routes) {
 
+         // Routing accepts null names for conventional routes that do not need a name.
+
          routes.MapAreaControllerRoute(
-             name: null,
+             name: null!,
              areaName: Common.ModuleName,
              pattern: "t/action/create",
              defaults: new { controller = "BulkAction", action = "Create" }
          );
 
          routes.MapAreaControllerRoute(
-             name: null,
+             name: null!,
              areaName: Common.ModuleName,
              pattern: "t/action/review",
              defaults: new { controller = "BulkAction", action = "Review" }
          );
 
          routes.MapAreaControllerRoute(
-             name: null,
+             name: null!,
              areaName: Common.ModuleName,
              pattern: "t/action/review/form",
              defaults: new { controller = "BulkAction", action = "Form" }
          );
 
          routes.MapAreaControllerRoute(
-             name: null,
+             name: null!,
              areaName: Common.ModuleName,
              pattern: "t/action/run",
              defaults: new { controller = "BulkAction", action = "Run" }
          );
 
          routes.MapAreaControllerRoute(
-             name: null,
+             name: null!,
              areaName: Common.ModuleName,
              pattern: "t/action/result",
              defaults: new { controller = "BulkAction", action = "Result" }

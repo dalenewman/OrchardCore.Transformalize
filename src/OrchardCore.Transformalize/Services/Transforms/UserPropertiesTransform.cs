@@ -11,9 +11,9 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly string _userProperties = string.Empty;
 
       public UserPropertiesTransform(
-         IHttpContextAccessor httpContext = null,
-         IUserService userService = null,
-         IContext context = null
+         IHttpContextAccessor? httpContext = null,
+         IUserService? userService = null,
+         IContext? context = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {
@@ -34,7 +34,7 @@ namespace TransformalizeModule.Services.Transforms {
             } else {
                var username = httpContext.HttpContext?.User?.Identity?.Name ?? "Anonymous";
                if (username != "Anonymous") {
-                  user = Task.Run(() => userService.GetUserAsync(username)).GetAwaiter().GetResult() as User;
+                  user = Task.Run(() => userService!.GetUserAsync(username)).GetAwaiter().GetResult() as User;
                   if (user != null && httpContext.HttpContext != null) {
                      httpContext.HttpContext.Items["TransformalizeUser"] = user;
                   }

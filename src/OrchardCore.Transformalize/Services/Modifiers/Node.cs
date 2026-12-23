@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using Cfg.Net.Contracts;
 
 namespace TransformalizeModule.Services.Modifiers {
@@ -16,7 +17,7 @@ namespace TransformalizeModule.Services.Modifiers {
       public List<IAttribute> Attributes { get; }
       public List<INode> SubNodes { get; }
 
-      public bool TryAttribute(string name, out IAttribute attr) {
+      public bool TryAttribute(string name, [NotNullWhen(true)] out IAttribute? attr) {
          if (_attributes == null) {
             _attributes = new Dictionary<string, IAttribute>();
             for (var i = 0; i < Attributes.Count; i++) {

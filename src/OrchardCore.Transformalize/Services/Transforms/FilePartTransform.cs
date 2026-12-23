@@ -14,8 +14,8 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly Func<string, IFileService, string> _transform;
 
       public FilePartTransform(
-         IContext context = null,
-         IFileService fileService = null
+         IContext? context = null,
+         IFileService? fileService = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {

@@ -9,7 +9,7 @@ namespace TransformalizeModule.Services.Transforms {
 
       private readonly string _username = string.Empty;
 
-      public UsernameTransform(IHttpContextAccessor httpContext = null, IContext context = null) : base(context, "string") {
+      public UsernameTransform(IHttpContextAccessor? httpContext = null, IContext? context = null) : base(context, "string") {
          if (IsMissingContext()) {
             return;
          }

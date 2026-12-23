@@ -13,9 +13,9 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly Func<DateTime, DateTime> _transform;
 
       public ToLocalTimeTransform(
-         IContext context = null,
-         IClock clock = null,
-         ILocalClock localClock = null
+         IContext? context = null,
+         IClock? clock = null,
+         ILocalClock? localClock = null
       ) : base(context, "datetime") {
 
          if (IsMissingContext()) {
@@ -28,9 +28,10 @@ namespace TransformalizeModule.Services.Transforms {
 
          _input = SingleInput();
 
-         _clock = clock;
+         // The container supplies both clocks when the transform runs.
+         _clock = clock!;
 
-         var localTimeZone = localClock.GetLocalTimeZoneAsync().Result;
+         var localTimeZone = localClock!.GetLocalTimeZoneAsync().Result;
 
          _transform = (dt) => {
             if(dt.Kind != DateTimeKind.Utc) {

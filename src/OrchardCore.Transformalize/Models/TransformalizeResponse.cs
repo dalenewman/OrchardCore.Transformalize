@@ -26,7 +26,7 @@ namespace TransformalizeModule.Models {
       public bool Editable { get; set; } = false;
       public bool Fails() => !Valid;
       public List<BreadCrumb> BreadCrumbs { get; set; } = new List<BreadCrumb>();
-      public TransformalizeResponse(string format = null) {
+      public TransformalizeResponse(string? format = null) {
          // this provides a non-null Process and determines the default serializer (xml or json)
          Process = format switch {
             "json" => new Process("{ \"name\":\"Process\" }"),

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Primitives;
 using OrchardCore.ContentManagement;
 using OrchardCore.Title.Models;
+using System.Diagnostics.CodeAnalysis;
 using Transformalize.Configuration;
 using TransformalizeModule.Models;
 
@@ -12,9 +13,9 @@ namespace TransformalizeModule.ViewModels {
       public const string EditQueryName = ReportQuery.Edit;
 
       private Dictionary<string, Parameter> _parameterLookup;
-      private Dictionary<string, Parameter> _inlines;
+      private Dictionary<string, Parameter>? _inlines;
       private Process _process;
-      private HashSet<string> _topParameters;
+      private HashSet<string>? _topParameters;
       private readonly IQueryCollection _queryCollection;
 
       public TransformalizeSettings Settings { get; set; } = new();
@@ -108,6 +109,7 @@ namespace TransformalizeModule.ViewModels {
          }
       }
 
+      [MemberNotNull(nameof(_inlines), nameof(_topParameters))]
       private void CalculateWhereParametersGo() {
 
          _inlines = new Dictionary<string, Parameter>();

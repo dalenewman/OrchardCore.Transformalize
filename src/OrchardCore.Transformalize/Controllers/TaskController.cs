@@ -26,7 +26,7 @@ namespace TransformalizeModule.Controllers {
          _formService = formService;
       }
 
-      public async Task<ActionResult> Run(string contentItemId, string format = null) {
+      public async Task<ActionResult> Run(string contentItemId, string? format = null) {
 
          var request = new TransformalizeRequest(contentItemId) { 
             Format = format, 

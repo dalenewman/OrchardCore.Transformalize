@@ -46,7 +46,7 @@ namespace TransformalizeModule.Services {
       private readonly ILoadFormModifier _loadFormModifier;
       private readonly IHttpContextAccessor _httpContext;
 
-      public ISerializer Serializer { get; set; }
+      public ISerializer? Serializer { get; set; }
 
       public OrchardConfigurationContainer(
          CombinedLogger<OrchardConfigurationContainer> logger,

@@ -113,7 +113,7 @@ namespace TransformalizeModule.Services {
          _fileService = fileService;
       }
 
-      public async Task<ILifetimeScope> CreateScopeAsync(Process process, IPipelineLogger logger, StreamWriter streamWriter) {
+      public async Task<ILifetimeScope> CreateScopeAsync(Process process, IPipelineLogger logger, StreamWriter? streamWriter) {
 
          if (_httpContext.HttpContext != null && !_httpContext.HttpContext.Items.ContainsKey("TransformalizeUser")) {
             var username = _httpContext.HttpContext.User?.Identity?.Name ?? "Anonymous";

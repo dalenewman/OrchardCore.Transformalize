@@ -41,7 +41,8 @@ namespace TransformalizeModule.Services.Transforms {
 
       public bool TryFirst { get; set; } = true;
 
-      public OrchardJintTransform(IContext context = null, IReader reader = null, IMemoryCache memoryCache = null, ISignal signal = null) : base(context, null) {
+      // The return type is taken from the field when this transform runs.
+      public OrchardJintTransform(IContext? context = null, IReader? reader = null, IMemoryCache? memoryCache = null, ISignal? signal = null) : base(context, null!) {
 
          if (IsMissingContext()) {
             return;
@@ -53,9 +54,10 @@ namespace TransformalizeModule.Services.Transforms {
             return;
          }
 
-         _memoryCache = memoryCache;
-         _signal = signal;
-         _reader = reader;
+         // The container supplies these services for executable instances.
+         _memoryCache = memoryCache!;
+         _signal = signal!;
+         _reader = reader!;
 
       }
 

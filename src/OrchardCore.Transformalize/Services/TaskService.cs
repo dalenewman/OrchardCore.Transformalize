@@ -28,7 +28,7 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
-      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string,string> parameters = null, string format = null) {
+      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string,string>? parameters = null, string? format = null) {
          return await _loadService.LoadForTaskAsync(contentItem, parameters, format);
       }
 

@@ -63,7 +63,7 @@ namespace TransformalizeModule.Services {
          return await _loadService.LoadForStreamAsync(contentItem);
       }
 
-      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string format = null) {
+      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string? format = null) {
          return await _loadService.LoadForReportAsync(contentItem, format);
       }
 
@@ -91,7 +91,7 @@ namespace TransformalizeModule.Services {
          return await _loadService.LoadForCalendarStreamAsync(contentItem);
       }
 
-      public async Task RunAsync(Process process, StreamWriter streamWriter, CancellationToken token = default) {
+      public async Task RunAsync(Process process, StreamWriter? streamWriter, CancellationToken token = default) {
          await _streamService.RunAsync(process, streamWriter, token);
       }
 

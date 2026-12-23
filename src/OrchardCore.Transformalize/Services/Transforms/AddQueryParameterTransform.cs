@@ -16,7 +16,7 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly Func<Url, Field, IRow, string, string, string> _transform;
 
       public AddQueryParameterTransform(
-         IContext context = null
+         IContext? context = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {

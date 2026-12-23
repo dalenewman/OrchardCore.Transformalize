@@ -11,8 +11,8 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly string _url;
 
       public GetDisplayUrlTransform(
-         IHttpContextAccessor httpContext = null,
-         IContext context = null
+         IHttpContextAccessor? httpContext = null,
+         IContext? context = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {

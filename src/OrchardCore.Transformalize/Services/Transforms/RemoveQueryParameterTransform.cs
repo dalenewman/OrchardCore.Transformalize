@@ -11,7 +11,7 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly Field _input;
 
       public RemoveQueryParameterTransform(
-         IContext context = null
+         IContext? context = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {

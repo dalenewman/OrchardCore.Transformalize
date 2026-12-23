@@ -86,7 +86,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string format = null) {
+      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string? format = null) {
 
          if (!TryGetReportPart(contentItem, out var part)) {
             return new Process { Status = 500, Message = "Error", Log = new List<LogEntry>() { new LogEntry(LogLevel.Error, null, $"LoadForReport can't load {contentItem.ContentType}.") } };
@@ -376,7 +376,7 @@ namespace TransformalizeModule.Services {
          return false;
       }
 
-      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string, string> parameters = null, string format = null) {
+      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null, string? format = null) {
 
          Process process;
 
@@ -389,7 +389,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string format = null) {
+      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string? format = null) {
 
          Process process;
 
@@ -404,7 +404,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string, string> parameters = null) {
+      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null) {
 
          Process process;
 
@@ -441,7 +441,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string> parameters = null, string format = null) {
+      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null, string? format = null) {
 
          Process process;
 
@@ -480,19 +480,19 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      private async Task<Process> LoadInternalAsync(TransformalizeTaskPart part, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(TransformalizeTaskPart part, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
          return await LoadInternalAsync(part.Arrangement.Text, part.ContentItem, parameters, serializer);
       }
 
-      private async Task<Process> LoadInternalAsync(TransformalizeReportPart part, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(TransformalizeReportPart part, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
          return await LoadInternalAsync(part.Arrangement.Text, part.ContentItem, parameters, serializer);
       }
 
-      private async Task<Process> LoadInternalAsync(TransformalizeFormPart part, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(TransformalizeFormPart part, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
          return await LoadInternalAsync(part.Arrangement.Text, part.ContentItem, parameters, serializer);
       }
 
-      private async Task<Process> LoadInternalAsync(string arrangement, ContentItem item, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(string arrangement, ContentItem item, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
 
          Process process;
 

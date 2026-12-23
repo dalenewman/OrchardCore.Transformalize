@@ -23,7 +23,7 @@ namespace TransformalizeModule.Services {
          _logger = logger;
       }
 
-      public async Task RunAsync(Process process, StreamWriter streamWriter, CancellationToken token = default) {
+      public async Task RunAsync(Process process, StreamWriter? streamWriter, CancellationToken token = default) {
 
          ILifetimeScope scope;
          IProcessController controller;

@@ -6,7 +6,7 @@ namespace TransformalizeModule.Services {
 
     public class SortService : ISortService {
 
-        private readonly Dictionary<string, char> _cache = null;
+        private readonly Dictionary<string, char>? _cache = null;
 
         private static Dictionary<string, char> ProcessExpression(string expression) {
             var order = expression ?? string.Empty;
