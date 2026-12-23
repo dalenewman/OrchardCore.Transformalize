@@ -160,27 +160,28 @@ namespace TransformalizeModule.Services {
             response.Part.Arrangement.Text = process.Serialize();
          }
 
+         var contentItem = response.ContentItem ?? throw new InvalidOperationException("A report content item is required to load the arrangement.");
          switch (request.Mode) {
             case "chart":
-               response.Process = await LoadForChartAsync(response.ContentItem);
+               response.Process = await LoadForChartAsync(contentItem);
                break;
             case "calendar":
-               response.Process = await LoadForCalendarAsync(response.ContentItem);
+               response.Process = await LoadForCalendarAsync(contentItem);
                break;
             case "stream-calendar":
-               response.Process = await LoadForCalendarStreamAsync(response.ContentItem);
+               response.Process = await LoadForCalendarStreamAsync(contentItem);
                break;
             case "map":
-               response.Process = await LoadForMapAsync(response.ContentItem);
+               response.Process = await LoadForMapAsync(contentItem);
                break;
             case "stream-map":
-               response.Process = await LoadForMapStreamAsync(response.ContentItem);
+               response.Process = await LoadForMapStreamAsync(contentItem);
                break;
             case "stream":
-               response.Process = await LoadForStreamAsync(response.ContentItem);
+               response.Process = await LoadForStreamAsync(contentItem);
                break;
             default:
-               response.Process = await LoadForReportAsync(response.ContentItem, request.Format);
+               response.Process = await LoadForReportAsync(contentItem, request.Format);
                break;
          }
 

@@ -66,7 +66,7 @@ namespace TransformalizeModule.Services.Modifiers {
          }
 
          foreach (var parameter in parameterSet.Collection.SubNodes) {
-            if (parameter.TryAttribute("name", out var name) && ReportQuery.IsReserved(name.Value.ToString())) {
+            if (parameter.TryAttribute("name", out var name) && name.Value.ToString() is { } nameText && ReportQuery.IsReserved(nameText)) {
                logger.Error($"Report parameter '{name.Value}' uses the reserved 't-' prefix. Use a different report parameter name.");
             }
          }

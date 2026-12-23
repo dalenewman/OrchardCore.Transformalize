@@ -20,7 +20,7 @@ namespace TransformalizeModule.Services.Modifiers {
 
          if (parameterCollection != null) {
 
-            var parameterNames = new HashSet<string>();
+            var parameterNames = new HashSet<string?>();
 
             foreach (var node in parameterCollection.SubNodes) {
                if (node.TryAttribute("name", out var name)) {

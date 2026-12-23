@@ -53,7 +53,10 @@ namespace TransformalizeModule.Controllers {
             return report.ActionResult;
          }
 
-         var referrer = Request.Form.ContainsKey(Common.ReturnUrlName) ? Request.Form[Common.ReturnUrlName].ToString() : Url.Action("Index", "Report", new { request.ContentItemId });
+         // The fallback is the report route registered by this module.
+         var referrer = Request.Form.ContainsKey(Common.ReturnUrlName)
+            ? Request.Form[Common.ReturnUrlName].ToString()
+            : Url.Action("Index", "Report", new { request.ContentItemId })!;
 
          // confirm we have an action registered in the report
          if (report.Process.Actions.Any(a => a.Name == request.ActionName)) {

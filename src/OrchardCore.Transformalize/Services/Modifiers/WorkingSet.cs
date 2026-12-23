@@ -8,11 +8,11 @@ namespace TransformalizeModule.Services.Modifiers {
    /// Gets/Creates Keys and Collection for a given node, collection name, and key (attribute) name
    /// </summary>
    public class WorkingSet {
-      public HashSet<string> Keys { get; set; }
+      public HashSet<string?> Keys { get; set; }
       public INode Collection { get; set; }
 
       public WorkingSet(INode container, string collectionName, string keyName) {
-         Keys = new HashSet<string>();
+         Keys = new HashSet<string?>();
          Collection =  container.SubNodes.FirstOrDefault(n => n.Name.Equals(collectionName, StringComparison.OrdinalIgnoreCase));
 
          if(Collection == null) {

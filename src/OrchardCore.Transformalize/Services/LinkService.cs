@@ -14,7 +14,7 @@ namespace TransformalizeModule.Services {
          _contextAccessor = contextAccessor;
       }
 
-      public HtmlString Create(string contentItemId, string actionUrl, bool everything, ReportPaging? paging = null) {
+      public HtmlString Create(string contentItemId, string? actionUrl, bool everything, ReportPaging? paging = null) {
 
          var request = _contextAccessor.HttpContext?.Request ?? throw new InvalidOperationException("An active HTTP request is required to create report links.");
          var url = RemoveNoiseFromUrl(request.GetDisplayUrl());

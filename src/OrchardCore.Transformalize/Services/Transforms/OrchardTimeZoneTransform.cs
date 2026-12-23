@@ -51,6 +51,10 @@ namespace TransformalizeModule.Services.Transforms {
             Context.Error($"The to time zone id {Context.Operation.ToTimeZone} is invalid. See IANA time zones.");
          }
 
+         if (fromTimeZone == null || toTimeZone == null) {
+            return;
+         }
+
          _transform = (dt) => {
             dt = DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
             return ConvertDateTimeToDifferentTimeZone(dt, fromTimeZone, toTimeZone);

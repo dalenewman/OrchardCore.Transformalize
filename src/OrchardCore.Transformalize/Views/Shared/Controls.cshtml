@@ -226,7 +226,8 @@
 
                   if (hasFacetMaps && !Model.BreadCrumbs.Any()) {
 
-                     var chartUrl = Url.Action("Index", "Chart", new { ContentItemId = Model.IdOrAlias });
+                     var chartUrl = Url.Action("Index", "Chart", new { ContentItemId = Model.IdOrAlias })
+                        ?? throw new InvalidOperationException("The report chart route is unavailable.");
                      views.Add(new PipelineViewModel("chart") {
                         Active = Model.Process.Mode == "chart",
                         Glyphicon = "poll",

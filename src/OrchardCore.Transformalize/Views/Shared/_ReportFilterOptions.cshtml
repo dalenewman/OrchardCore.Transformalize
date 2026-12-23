@@ -4,7 +4,7 @@
    var requestedValue = input == string.Empty ? Model.Parameter.Value : input;
    var items = Model.Maps.First(m => m.Name == Model.Parameter.Map).Items;
    var displayMap = Model.Field != null && Model.Field.Map != string.Empty ? Model.Maps.FirstOrDefault(m => m.Name == Model.Field.Map) : null;
-   var values = string.IsNullOrEmpty(input) ? new HashSet<string>() : new HashSet<string>(input.Split(","));
+   var values = string.IsNullOrEmpty(input) ? new HashSet<string?>() : new HashSet<string?>(input.Split(","));
 }
 @if (!Model.Parameter.Multiple) {
    <option value="*" selected="@(requestedValue == "*")">All</option>
