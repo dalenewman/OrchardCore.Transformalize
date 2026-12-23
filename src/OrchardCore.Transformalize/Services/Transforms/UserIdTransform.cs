@@ -34,7 +34,7 @@ namespace TransformalizeModule.Services.Transforms {
             if (httpContext.HttpContext != null && httpContext.HttpContext.Items.ContainsKey("TransformalizeUser")) {
                user = httpContext.HttpContext.Items["TransformalizeUser"] as User;
             } else {
-               var username = httpContext.HttpContext.User?.Identity?.Name ?? "Anonymous";
+               var username = httpContext.HttpContext?.User?.Identity?.Name ?? "Anonymous";
                if (username != "Anonymous") {
                   user = Task.Run(() => userService.GetUserAsync(username)).GetAwaiter().GetResult() as User;
                   if (user != null && httpContext.HttpContext != null) {

@@ -16,11 +16,12 @@ namespace TransformalizeModule.Services {
 
       public HtmlString Create(string contentItemId, string actionUrl, bool everything, ReportPaging? paging = null) {
 
-         var url = RemoveNoiseFromUrl(_contextAccessor.HttpContext.Request.GetDisplayUrl());
+         var request = _contextAccessor.HttpContext?.Request ?? throw new InvalidOperationException("An active HTTP request is required to create report links.");
+         var url = RemoveNoiseFromUrl(request.GetDisplayUrl());
          url.Path = actionUrl;
 
          if (paging != null) {
-            var size = paging.SizeParameter(_contextAccessor.HttpContext.Request.Query[ReportQuery.Size].ToString());
+            var size = paging.SizeParameter(request.Query[ReportQuery.Size].ToString());
             if (size.Length == 0) url.RemoveQueryParam(ReportQuery.Size);
             else url.SetQueryParam(ReportQuery.Size, size);
          }
@@ -28,14 +29,14 @@ namespace TransformalizeModule.Services {
          if (everything) {
             url.SetQueryParam(ReportQuery.Page, 0);
          } else {
-            if (_contextAccessor.HttpContext.Request.Query.ContainsKey(ReportQuery.Size)) {
-               var qSize = _contextAccessor.HttpContext.Request.Query[ReportQuery.Size].ToString() ?? string.Empty;
+            if (request.Query.ContainsKey(ReportQuery.Size)) {
+               var qSize = request.Query[ReportQuery.Size].ToString() ?? string.Empty;
                if (!int.TryParse(qSize, out _)) {
                   url.RemoveQueryParam(ReportQuery.Size);
                }
             }
-            if (_contextAccessor.HttpContext.Request.Query.ContainsKey(ReportQuery.Page)) {
-               var qPage = _contextAccessor.HttpContext.Request.Query[ReportQuery.Page].ToString() ?? string.Empty;
+            if (request.Query.ContainsKey(ReportQuery.Page)) {
+               var qPage = request.Query[ReportQuery.Page].ToString() ?? string.Empty;
                if (int.TryParse(qPage, out int page)) {
                   if(page <= 1) {
                      url.RemoveQueryParam(ReportQuery.Page);

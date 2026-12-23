@@ -8,7 +8,7 @@
 @model ReportViewModel
 
 @{
-   var linkService = Context.RequestServices.GetService<ILinkService>();
+   var linkService = Context.RequestServices.GetRequiredService<ILinkService>();
    var modalLinks = Model.Process.GetAllFields().Any(f => f.Modal &&
       (string.Equals(f.Alias, Model.Part.CalendarUrlField.Text, StringComparison.OrdinalIgnoreCase) ||
        string.Equals(f.Alias, Model.Part.CalendarTitleField.Text, StringComparison.OrdinalIgnoreCase)));

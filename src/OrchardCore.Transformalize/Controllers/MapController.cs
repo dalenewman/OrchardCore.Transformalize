@@ -35,7 +35,7 @@ namespace TransformalizeModule.Controllers {
          }
 
          if (string.IsNullOrEmpty(_settings.Settings.MapBoxToken)) {
-            _logger.Warn(() => $"User {HttpContext.User.Identity.Name} requested map without mapbox token {request.ContentItemId}.");
+            _logger.Warn(() => $"User {User.Identity?.Name} requested map without mapbox token {request.ContentItemId}.");
 
             map.Process.Status = 404;
             map.Process.Message = "MapBox Token Not Found";

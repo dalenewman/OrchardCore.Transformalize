@@ -43,11 +43,15 @@ namespace TransformalizeModule.Controllers {
             var file = Request.Form.Files[0];
             if (file != null && file.Length > 0) {
 
+               if (User.Identity is not { } identity) {
+                  return GetResult(string.Empty, "Unauthorized");
+               }
+
                var contentItem = await _contentManager.NewAsync("TransformalizeFile");
                var part = contentItem.Get<TransformalizeFilePart>(nameof(TransformalizeFilePart));
                part.OriginalName.Text = file.FileName;
 
-               var filePath = Path.Combine(Common.GetSafeFilePath(part, HttpContext.User.Identity.Name));
+               var filePath = Path.Combine(Common.GetSafeFilePath(part, identity.Name));
 
                using (var stream = file.OpenReadStream()) {
                   await _formFileStore.CreateFileFromStreamAsync(filePath, stream, true);

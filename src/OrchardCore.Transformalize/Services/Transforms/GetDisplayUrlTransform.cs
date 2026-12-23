@@ -22,8 +22,11 @@ namespace TransformalizeModule.Services.Transforms {
          if (httpContext == null) {
             Run = false;
             Context.Error($"{nameof(GetDisplayUrlTransform)} requires an instance of IHttpContextAccessor");
+         } else if (httpContext.HttpContext is { } requestContext) {
+            _url = requestContext.Request.GetDisplayUrl();
          } else {
-            _url = httpContext.HttpContext.Request.GetDisplayUrl();
+            Run = false;
+            Context.Error($"{nameof(GetDisplayUrlTransform)} requires an active HTTP request");
          }
 
       }

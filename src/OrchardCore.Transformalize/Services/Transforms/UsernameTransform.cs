@@ -22,7 +22,7 @@ namespace TransformalizeModule.Services.Transforms {
             Run = false;
             Context.Error($"{nameof(UsernameTransform)} requires an instance of IHttpContextAccessor");
          } else {
-            _username = httpContext.HttpContext.User?.Identity?.Name ?? "Anonymous";
+            _username = httpContext.HttpContext?.User?.Identity?.Name ?? "Anonymous";
          }
       }
 

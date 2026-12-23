@@ -54,7 +54,7 @@ namespace TransformalizeModule.Controllers {
 
          this.SetFormInteractivity(Interactivity(form, contentItemId));
 
-         if (Request.Method == "POST" && _httpContext.HttpContext.Request.HasFormContentType) {
+         if (Request.Method == "POST" && (_httpContext.HttpContext ?? HttpContext).Request.HasFormContentType) {
 
             if (!form.Process.Parameters.All(p => p.Valid)) {
                await _notifier.ErrorAsync(H["The form did not pass validation.  Please correct it and re-submit."]);

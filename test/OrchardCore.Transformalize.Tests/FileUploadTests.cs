@@ -30,6 +30,18 @@ public class FileUploadTests {
    }
 
    [TestMethod]
+   public async Task UploadRejectsAUserWithoutAnIdentity() {
+      var controller = new FileController(Mock.Of<ICustomFileStore>(), Mock.Of<IContentManager>(), null!, null!) {
+         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal() } }
+      };
+
+      var result = await controller.Upload();
+
+      using var json = JsonDocument.Parse(result.Content!);
+      Assert.AreEqual("Unauthorized", json.RootElement.GetProperty("message").GetString());
+   }
+
+   [TestMethod]
    public async Task UploadReturnsValidJsonForQuotedAndUnicodeFilenames() {
       const string filename = "photo \"quoted\" café.jpg";
       var item = new ContentItem { ContentItemId = "stored-file" };

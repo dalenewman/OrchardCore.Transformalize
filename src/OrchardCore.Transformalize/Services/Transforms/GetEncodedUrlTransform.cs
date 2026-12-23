@@ -22,8 +22,11 @@ namespace TransformalizeModule.Services.Transforms {
          if (httpContext == null) {
             Run = false;
             Context.Error($"{nameof(GetEncodedUrlTransform)} requires an instance of IHttpContextAccessor");
+         } else if (httpContext.HttpContext is { } requestContext) {
+            _url = requestContext.Request.GetEncodedUrl();
          } else {
-            _url = httpContext.HttpContext.Request.GetEncodedUrl();
+            Run = false;
+            Context.Error($"{nameof(GetEncodedUrlTransform)} requires an active HTTP request");
          }
 
       }

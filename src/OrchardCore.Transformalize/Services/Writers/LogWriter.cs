@@ -53,7 +53,7 @@ namespace TransformalizeModule.Services.Writers {
 
       private void WriteRow(IRow row) {
          var message = (string)row[_message] ?? string.Empty;
-         switch (row[_level].ToString().ToLower()) {
+         switch (row[_level]?.ToString()?.ToLower()) {
             case "warn":
             case "warning":
                _context.Warn(message);

@@ -38,7 +38,7 @@ namespace TransformalizeModule.Services.Modifiers {
 
                            var add = false;
                            if (field.TryAttribute("input", out var input)) {
-                              if (input.Value.ToString().ToLower() == "true") {
+                              if (input.Value?.ToString()?.ToLower() == "true") {
                                  add = true;
                               }
                            } else {
@@ -65,7 +65,7 @@ namespace TransformalizeModule.Services.Modifiers {
                               node.Attributes.Add(new NodeAttribute("invalid-characters", string.Empty));
 
                               if (field.TryAttribute("type", out var type)) {
-                                 if (type != null && type.Value != null && type.Value.ToString().ToLower().StartsWith("bool")) {
+                                 if (type?.Value?.ToString()?.ToLower().StartsWith("bool") == true) {
                                     node.Attributes.Add(new NodeAttribute("type", "bool"));
                                  }
                               }

@@ -7,7 +7,8 @@
 @{
    RenderTitleSegments(Model.Title, "before");
    var auth = Context.RequestServices.GetService<IAuthorizationService>();
-   var editEnabled = Model.ContentItem != null && await auth.AuthorizeAsync(Context.User, OrchardCore.Contents.CommonPermissions.EditContent, Model.ContentItem);
+   var contentItem = Model.ContentItem ?? throw new InvalidOperationException("The task review view requires a content item.");
+   var editEnabled = await auth.AuthorizeAsync(Context.User, OrchardCore.Contents.CommonPermissions.EditContent, contentItem);
    var isModal = Context.Request.Query["modal"] == "1";
    var interactivity = ViewData["FormInteractivity"] as FormInteractivityViewModel;
 }
@@ -27,7 +28,7 @@
 
 <div class="container">
    @if (editEnabled && !isModal) {
-      <button tabindex="-1" title="edit this task" type="button" class="btn btn-warning btn-sm float-end" onclick="window.open('@(Url.Content("~/Admin/Contents/ContentItems/" + Model.ContentItem.ContentItemId + "/Edit?" + Common.ReturnUrlName + "=" + System.Net.WebUtility.UrlEncode(Context.Request.Path + Context.Request.QueryString)))', '_self');">
+      <button tabindex="-1" title="edit this task" type="button" class="btn btn-warning btn-sm float-end" onclick="window.open('@(Url.Content("~/Admin/Contents/ContentItems/" + contentItem.ContentItemId + "/Edit?" + Common.ReturnUrlName + "=" + System.Net.WebUtility.UrlEncode(Context.Request.Path + Context.Request.QueryString)))', '_self');">
          <span class="fas fa-edit"></span>
       </button>
    }
@@ -39,7 +40,7 @@
             <tbody>
                <tr>
                   <td>Title</td>
-                  <td>@Model.ContentItem.DisplayText</td>
+                  <td>@contentItem.DisplayText</td>
                </tr>
                <tr>
                   <td>Parameters</td>

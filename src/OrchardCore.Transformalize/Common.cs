@@ -35,7 +35,7 @@ namespace TransformalizeModule {
          return contentItemId + KeySuffix;
       }
 
-      public static string GetSafeFilePath(TransformalizeFilePart part, string user) {
+      public static string GetSafeFilePath(TransformalizeFilePart part, string? user) {
          var now = DateTime.UtcNow;
          var path = Path.Combine(now.Year.ToString(), now.ToString("MM-MMM").ToUpper(), now.ToString("dd"));
          return Path.Combine(path, string.Format("{0}-{1}{2}", user, part.ContentItem.ContentItemId, part.HasMimeType() ? part.Extension() : ".unknown"));

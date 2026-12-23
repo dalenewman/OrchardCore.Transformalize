@@ -15,7 +15,7 @@
       string.IsNullOrWhiteSpace(Model.Part.MapDescriptionField.Text) ? "geojson-description" : Model.Part.MapDescriptionField.Text,
       StringComparison.OrdinalIgnoreCase));
 
-   var linkService = Context.RequestServices.GetService<ILinkService>();
+   var linkService = Context.RequestServices.GetRequiredService<ILinkService>();
    var hasActions = Model.Process.Actions.Any(a => !a.Before && !a.After && !string.IsNullOrEmpty(a.Description) && !a.Description.StartsWith("Batch", StringComparison.OrdinalIgnoreCase));
 
    if (hasActions) {

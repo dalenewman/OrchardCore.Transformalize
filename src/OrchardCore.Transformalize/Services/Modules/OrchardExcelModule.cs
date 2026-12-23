@@ -19,7 +19,7 @@ namespace TransformalizeModule.Services.Modules {
             return;
          }
 
-         var p = (Process)builder.Properties["Process"];
+         var p = (Process)(builder.Properties["Process"] ?? throw new InvalidOperationException("The Excel module requires a process."));
 
          var schemaReaders = new HashSet<string>();
 

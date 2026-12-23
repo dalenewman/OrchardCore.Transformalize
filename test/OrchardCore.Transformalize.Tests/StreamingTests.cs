@@ -43,7 +43,9 @@ public class StreamingTests {
    }
 
    [TestMethod]
-   public async Task CustomLogWriterWritesRowsFromAsyncSequence() {
+   [DataRow("warning", LogLevel.Warn)]
+   [DataRow(null, LogLevel.Info)]
+   public async Task CustomLogWriterWritesRowsFromAsyncSequence(string? level, LogLevel expectedLevel) {
       var process = new Process("""
          <cfg name="log" output="output">
            <connections>
@@ -66,12 +68,12 @@ public class StreamingTests {
       var context = new OutputContext(new PipelineContext(logger, process, entity));
       IWrite writer = new LogWriter(context);
       var row = new RowFactory(new InputContext(context).RowCapacity, entity.IsMaster, false).Create();
-      row[entity.GetField("level")] = "warning";
+      row[entity.GetField("level")] = level;
       row[entity.GetField("message")] = "Streamed log entry";
 
       await writer.WriteAsync(new[] { row }.AsAsyncEnumerable());
 
-      var entry = logger.Log.Single(log => log.LogLevel == LogLevel.Warn);
+      var entry = logger.Log.Single(log => log.LogLevel == expectedLevel);
       Assert.AreEqual("Streamed log entry", entry.Message);
    }
 

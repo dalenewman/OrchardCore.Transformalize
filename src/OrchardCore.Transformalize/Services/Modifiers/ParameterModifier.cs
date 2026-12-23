@@ -63,12 +63,12 @@ namespace TransformalizeModule.Services.Modifiers {
 
       private void MergeParameters(IEnumerable<INode> nodes, IDictionary<string, string> parameters) {
          foreach (var parameter in nodes) {
-            string name = null;
+            string? name = null;
             object value = null;
             string env = null;
             foreach (var attribute in parameter.Attributes) {
                if (attribute.Name == ParameterNameAttribute) {
-                  name = attribute.Value.ToString();
+                  name = attribute.Value?.ToString();
                } else if (attribute.Name == ParameterValueAttribute) {
                   value = attribute.Value;
                } else if (attribute.Name == ParameterEnvAttribute) {

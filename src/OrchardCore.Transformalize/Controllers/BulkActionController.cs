@@ -67,7 +67,10 @@ namespace TransformalizeModule.Controllers {
             var taskNames = _settingsService.GetBulkActionTaskNames(report.Part);
 
             #region batch creation
-            var user = await _userService.GetUserAsync(HttpContext.User.Identity.Name) as User;
+            var username = User.Identity?.Name;
+            if (username == null || await _userService.GetUserAsync(username) is not User user) {
+               return Forbid();
+            }
 
             var createParameters = new Dictionary<string, string> {
 
@@ -165,7 +168,7 @@ namespace TransformalizeModule.Controllers {
             return RedirectToAction("Review", ParametersToRouteValues(writeParameters));
 
          } else {
-            _logger.Warn(() => $"User {HttpContext.User.Identity.Name} called missing action {request.ActionName} in {report.ContentItem.DisplayText}.");
+            _logger.Warn(() => $"User {User.Identity?.Name} called missing action {request.ActionName} in {report.ContentItem.DisplayText}.");
          }
 
          return View("Log", new LogViewModel(_logger.Log, report.Process, report.ContentItem));

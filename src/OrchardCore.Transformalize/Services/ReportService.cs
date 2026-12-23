@@ -467,6 +467,7 @@ namespace TransformalizeModule.Services {
          process.Load();
 
          if (Requested(ReportQuery.BrowseSave, "true")) {
+            var httpContext = _httpContextAccessor.HttpContext ?? throw new InvalidOperationException("An active HTTP request is required to save and edit a report.");
 
             response.ContentItem = new ContentItem();
             process = await ComposeArrangementAsync(response, process, table);
@@ -513,7 +514,7 @@ namespace TransformalizeModule.Services {
             await _contentManager.UpdateAsync(contentItem);
 
             var editUrl = $"/Admin/Contents/ContentItems/{contentItem.ContentItemId}/Edit";
-            _httpContextAccessor.HttpContext.Response.Redirect(editUrl);
+            httpContext.Response.Redirect(editUrl);
 
          } else {
             response.ContentItem = new ContentItem();
