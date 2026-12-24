@@ -50,8 +50,10 @@ namespace TransformalizeModule.Controllers {
 
          var report = await _reportService.Validate(new TransformalizeRequest(request.ContentItemId));
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
+
+         var reportItem = report.ContentItem!;
 
          // The fallback is the report route registered by this module.
          var referrer = Request.Form.ContainsKey(Common.ReturnUrlName)
@@ -64,10 +66,12 @@ namespace TransformalizeModule.Controllers {
             var bulkAction = await _taskService.Validate(new TransformalizeRequest(request.ActionName) { Secure = false });
 
             if (bulkAction.Fails() && bulkAction.Process.Message != Common.InvalidParametersMessage) {
-               return bulkAction.ActionResult;
+               return bulkAction.ActionResult!;
             }
 
-            var taskNames = _settingsService.GetBulkActionTaskNames(report.Part);
+            var taskItem = bulkAction.ContentItem!;
+            var reportPart = report.Part!;
+            var taskNames = _settingsService.GetBulkActionTaskNames(reportPart);
 
             #region batch creation
             var username = User.Identity?.Name;
@@ -78,20 +82,20 @@ namespace TransformalizeModule.Controllers {
             var createParameters = new Dictionary<string, string> {
 
                { Common.TaskReferrer, referrer },
-               { Common.TaskContentItemId, bulkAction.ContentItem.ContentItemId },
-               { Common.ReportContentItemId, report.ContentItem.ContentItemId },
+               { Common.TaskContentItemId, taskItem.ContentItemId },
+               { Common.ReportContentItemId, reportItem.ContentItemId },
 
                { "UserId", user.Id.ToString() },
                { "UserName", user.UserName },
                { "UserEmail", user.Email },
 
-               { "ReportId", report.ContentItem.Id.ToString() },
-               { "ReportContentItemVersionId", report.ContentItem.ContentItemVersionId },
-               { "ReportTitle", report.ContentItem.DisplayText },
+               { "ReportId", reportItem.Id.ToString() },
+               { "ReportContentItemVersionId", reportItem.ContentItemVersionId },
+               { "ReportTitle", reportItem.DisplayText },
 
-               { "TaskId", bulkAction.ContentItem.ContentItemId },
-               { "TaskContentItemVersionId", bulkAction.ContentItem.ContentItemVersionId },
-               { "TaskTitle", bulkAction.ContentItem.DisplayText },
+               { "TaskId", taskItem.ContentItemId },
+               { "TaskContentItemVersionId", taskItem.ContentItemVersionId },
+               { "TaskTitle", taskItem.DisplayText },
 
 
                { "Description", report.Process.Actions.First(a=>a.Name == request.ActionName).Description }
@@ -100,7 +104,7 @@ namespace TransformalizeModule.Controllers {
             var create = await _taskService.Validate(new TransformalizeRequest(taskNames.Create) { Secure = false, InternalParameters = createParameters });
 
             if (create.Fails()) {
-               return create.ActionResult;
+               return create.ActionResult!;
             }
 
             await _taskService.RunAsync(create.Process, HttpContext.RequestAborted);
@@ -125,8 +129,8 @@ namespace TransformalizeModule.Controllers {
             #region batch writing
             var writeParameters = new Dictionary<string, string> {
                { Common.TaskReferrer, referrer },
-               { Common.TaskContentItemId, bulkAction.ContentItem.ContentItemId },
-               { Common.ReportContentItemId, report.ContentItem.ContentItemId } 
+               { Common.TaskContentItemId, taskItem.ContentItemId },
+               { Common.ReportContentItemId, reportItem.ContentItemId }
             };
 
             foreach (var field in entity.GetAllOutputFields()) {
@@ -136,7 +140,7 @@ namespace TransformalizeModule.Controllers {
             var write = await _taskService.Validate(new TransformalizeRequest(taskNames.Write) { Secure = false, InternalParameters = writeParameters });
 
             if (write.Fails()) {
-               return write.ActionResult;
+               return write.ActionResult!;
             }
 
             // potential memory problem (could be solved by merging report and batch write into one process)
@@ -149,12 +153,12 @@ namespace TransformalizeModule.Controllers {
             }
 
             if (request.ActionCount == 0) {
-               var batchProcess = await _reportService.LoadForBatchAsync(report.ContentItem);
+               var batchProcess = await _reportService.LoadForBatchAsync(reportItem);
 
                await _taskService.RunAsync(batchProcess, HttpContext.RequestAborted);
                foreach (var batchRow in batchProcess.Entities.First().Rows) {
                   var row = new Transformalize.Impl.CfgRow(new[] { batchValueField.Alias });
-                  row[batchValueField.Alias] = batchRow[report.Part.BulkActionValueField.Text];
+                  row[batchValueField.Alias] = batchRow[reportPart.BulkActionValueField.Text];
                   writeEntity.Rows.Add(row);
                }
             } else {
@@ -171,7 +175,7 @@ namespace TransformalizeModule.Controllers {
             return RedirectToAction("Review", ParametersToRouteValues(writeParameters));
 
          } else {
-            _logger.Warn(() => $"User {User.Identity?.Name} called missing action {request.ActionName} in {report.ContentItem.DisplayText}.");
+            _logger.Warn(() => $"User {User.Identity?.Name} called missing action {request.ActionName} in {reportItem.DisplayText}.");
          }
 
          return View("Log", new LogViewModel(_logger.Log, report.Process, report.ContentItem));
@@ -188,19 +192,19 @@ namespace TransformalizeModule.Controllers {
 
          var report = await _reportService.Validate(new TransformalizeRequest(request.ReportContentItemId));
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
-         var taskNames = _settingsService.GetBulkActionTaskNames(report.Part);
+         var taskNames = _settingsService.GetBulkActionTaskNames(report.Part!);
 
          var batchSummary = await _taskService.Validate(new TransformalizeRequest(taskNames.Summary) { Secure = false });
          if (batchSummary.Fails()) {
-            return batchSummary.ActionResult;
+            return batchSummary.ActionResult!;
          }
          await _taskService.RunAsync(batchSummary.Process, HttpContext.RequestAborted);
 
          var bulkAction = await _formService.ValidateParameters(new TransformalizeRequest(request.TaskContentItemId));
          if (bulkAction.Fails()) {
-            return bulkAction.ActionResult;
+            return bulkAction.ActionResult!;
          }
 
          var task = TransferRequiredParameters(request, bulkAction);
@@ -212,7 +216,7 @@ namespace TransformalizeModule.Controllers {
 
          var bulkAction = await _formService.ValidateParameters(new TransformalizeRequest(request.TaskContentItemId));
          if (bulkAction.Fails()) {
-            return bulkAction.ActionResult;
+            return bulkAction.ActionResult!;
          }
 
          return this.FormFragment(Interactivity(TransferRequiredParameters(request, bulkAction).Process));
@@ -229,13 +233,13 @@ namespace TransformalizeModule.Controllers {
 
          var report = await _reportService.Validate(new TransformalizeRequest(request.ReportContentItemId));
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
-         var taskNames = _settingsService.GetBulkActionTaskNames(report.Part);
+         var taskNames = _settingsService.GetBulkActionTaskNames(report.Part!);
 
          var bulkAction = await _taskService.Validate(new TransformalizeRequest(request.TaskContentItemId));
          if (bulkAction.Fails()) {
-            return bulkAction.ActionResult;
+            return bulkAction.ActionResult!;
          }
          await _taskService.RunAsync(bulkAction.Process, HttpContext.RequestAborted);
 
@@ -248,7 +252,7 @@ namespace TransformalizeModule.Controllers {
             var batchSuccess = await _taskService.Validate(new TransformalizeRequest(taskNames.Success) { InternalParameters = closeParameters });
 
             if (batchSuccess.Fails()) {
-               _logger.Warn(() => $"{bulkAction.ContentItem.DisplayText} succeeded but {taskNames.Success} failed to load.");
+               _logger.Warn(() => $"{bulkAction.ContentItem!.DisplayText} succeeded but {taskNames.Success} failed to load.");
             } else {
                await _taskService.RunAsync(batchSuccess.Process, HttpContext.RequestAborted);
             }
@@ -261,7 +265,7 @@ namespace TransformalizeModule.Controllers {
             var batchFail = await _taskService.Validate(new TransformalizeRequest(taskNames.Fail) { InternalParameters = closeParameters });
 
             if (batchFail.Fails()) {
-               _logger.Warn(() => $"{bulkAction.ContentItem.DisplayText} failed and {taskNames.Fail} failed to load.");
+               _logger.Warn(() => $"{bulkAction.ContentItem!.DisplayText} failed and {taskNames.Fail} failed to load.");
             } else {
                await _taskService.RunAsync(batchFail.Process, HttpContext.RequestAborted);
             }
@@ -281,13 +285,13 @@ namespace TransformalizeModule.Controllers {
 
          var report = await _reportService.Validate(new TransformalizeRequest(request.ReportContentItemId));
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
-         var taskNames = _settingsService.GetBulkActionTaskNames(report.Part);
+         var taskNames = _settingsService.GetBulkActionTaskNames(report.Part!);
 
          var batchSummary = await _taskService.Validate(new TransformalizeRequest(taskNames.Summary) { Secure = false });
          if (batchSummary.Fails()) {
-            return batchSummary.ActionResult;
+            return batchSummary.ActionResult!;
          }
          await _taskService.RunAsync(batchSummary.Process, HttpContext.RequestAborted);
 

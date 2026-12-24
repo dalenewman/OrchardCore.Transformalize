@@ -35,7 +35,7 @@ namespace TransformalizeModule.Controllers {
          var task = await _taskService.Validate(request);
 
          if (task.Fails()) {
-            return task.ActionResult;
+            return task.ActionResult!;
          }
 
          await _taskService.RunAsync(task.Process, HttpContext.RequestAborted);
@@ -54,7 +54,7 @@ namespace TransformalizeModule.Controllers {
          var bulkAction = await _formService.ValidateParameters(new TransformalizeRequest(contentItemId));
 
          if (bulkAction.Fails()) {
-            return this.FormFailure(bulkAction.Process, bulkAction.ActionResult);
+            return this.FormFailure(bulkAction.Process, bulkAction.ActionResult!);
          }
 
          return this.FormFragment(Interactivity(bulkAction.Process, contentItemId));
@@ -65,7 +65,7 @@ namespace TransformalizeModule.Controllers {
          var task = await _formService.ValidateParameters(new TransformalizeRequest(contentItemId));
 
          if (task.Fails()) {
-            return task.ActionResult;
+            return task.ActionResult!;
          }
 
          this.SetFormInteractivity(Interactivity(task.Process, contentItemId));

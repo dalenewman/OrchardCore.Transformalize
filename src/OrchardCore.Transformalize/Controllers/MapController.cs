@@ -31,7 +31,7 @@ namespace TransformalizeModule.Controllers {
          var map = await _reportService.Validate(request);
 
          if (map.Fails()) {
-            return map.ActionResult;
+            return map.ActionResult!;
          }
 
          if (string.IsNullOrEmpty(_settings.Settings.MapBoxToken)) {
@@ -49,7 +49,7 @@ namespace TransformalizeModule.Controllers {
             return View("Log", new LogViewModel(_logger.Log, map.Process, map.ContentItem));
          }
 
-         return View(new ReportViewModel(map.Process, map.ContentItem, HttpContext.Request.Query, contentItemId) { Settings = _settings.Settings, EnableInlineParameters = false, ReportPath = Request.PathBase.Add(Request.Path).Value ?? string.Empty });
+         return View(new ReportViewModel(map.Process, map.ContentItem!, HttpContext.Request.Query, contentItemId) { Settings = _settings.Settings, EnableInlineParameters = false, ReportPath = Request.PathBase.Add(Request.Path).Value ?? string.Empty });
 
       }
 
@@ -60,7 +60,7 @@ namespace TransformalizeModule.Controllers {
          var map = await _reportService.Validate(request);
 
          if (map.Fails()) {
-            return map.ActionResult;
+            return map.ActionResult!;
          }
 
          Response.ContentType = "application/vnd.geo+json";

@@ -22,7 +22,7 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.CanAccess(contentItem);
       }
 
-      public Task<ContentItem> GetByIdOrAliasAsync(string idOrAlias) {
+      public Task<ContentItem?> GetByIdOrAliasAsync(string? idOrAlias) {
          return _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 

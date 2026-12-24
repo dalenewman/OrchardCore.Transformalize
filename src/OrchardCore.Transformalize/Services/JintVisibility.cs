@@ -82,8 +82,8 @@ namespace TransformalizeModule.Services {
    public class JvResult {
 
       public bool Visible { get; set; }
-      public ParseErrorException ParserException { get; set; }
-      public JavaScriptException JavaScriptException { get; set; }
+      public ParseErrorException? ParserException { get; set; }
+      public JavaScriptException? JavaScriptException { get; set; }
 
       public string Message { get; set; }
 

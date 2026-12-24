@@ -24,7 +24,7 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.CanAccess(contentItem);
       }
 
-      public async Task<ContentItem> GetByIdOrAliasAsync(string idOrAlias) {
+      public async Task<ContentItem?> GetByIdOrAliasAsync(string? idOrAlias) {
          return await _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 

@@ -31,7 +31,7 @@ namespace TransformalizeModule.Controllers {
          var calendar = await _reportService.Validate(request);
 
          if (calendar.Fails()) {
-            return calendar.ActionResult;
+            return calendar.ActionResult!;
          }
 
          await _reportService.RunAsync(calendar.Process, null, HttpContext.RequestAborted);
@@ -40,7 +40,7 @@ namespace TransformalizeModule.Controllers {
             return View("Log", new LogViewModel(_logger.Log, calendar.Process, calendar.ContentItem));
          }
 
-         return View(new ReportViewModel(calendar.Process, calendar.ContentItem, HttpContext.Request.Query, contentItemId) { Settings = _settings.Settings, EnableInlineParameters = false, ReportPath = Request.PathBase.Add(Request.Path).Value ?? string.Empty });
+         return View(new ReportViewModel(calendar.Process, calendar.ContentItem!, HttpContext.Request.Query, contentItemId) { Settings = _settings.Settings, EnableInlineParameters = false, ReportPath = Request.PathBase.Add(Request.Path).Value ?? string.Empty });
 
       }
 
@@ -51,7 +51,7 @@ namespace TransformalizeModule.Controllers {
          var map = await _reportService.Validate(request);
 
          if (map.Fails()) {
-            return map.ActionResult;
+            return map.ActionResult!;
          }
 
          Response.ContentType = "application/json";

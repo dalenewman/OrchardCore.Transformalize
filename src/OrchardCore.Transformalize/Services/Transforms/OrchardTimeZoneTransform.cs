@@ -12,8 +12,9 @@ namespace TransformalizeModule.Services.Transforms {
    /// </summary>
    public class OrchardTimeZoneTransform : BaseTransform {
 
-      private readonly Transformalize.Configuration.Field _input;
-      private readonly Func<DateTime, DateTime> _transform;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly Transformalize.Configuration.Field _input = null!;
+      private readonly Func<DateTime, DateTime> _transform = null!;
 
       public OrchardTimeZoneTransform(
          IContext? context = null

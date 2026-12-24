@@ -9,9 +9,10 @@ using TransformalizeModule.Services.Contracts;
 namespace TransformalizeModule.Services.Transforms {
    public class FilePartTransform : StringTransform {
 
-      private readonly IFileService _fileService;
-      private readonly Transformalize.Configuration.Field _input;
-      private readonly Func<string, IFileService, string> _transform;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly IFileService _fileService = null!;
+      private readonly Transformalize.Configuration.Field _input = null!;
+      private readonly Func<string, IFileService, string> _transform = null!;
 
       public FilePartTransform(
          IContext? context = null,

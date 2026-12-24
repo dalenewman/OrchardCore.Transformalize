@@ -35,7 +35,7 @@ namespace TransformalizeModule.Controllers {
          var item = await _commonService.Validate(request);
 
          string arrangement;
-         if (item.ContentItem.Has("TransformalizeTaskPart")) {
+         if (item.ContentItem!.Has("TransformalizeTaskPart")) {
             arrangement = item.ContentItem.Content.TransformalizeTaskPart.Arrangement.Arrangement.Value;
          } else {
             arrangement = item.ContentItem.Content.TransformalizeReportPart.Arrangement.Arrangement.Value;
@@ -45,7 +45,7 @@ namespace TransformalizeModule.Controllers {
          process.Connections.Clear();
 
          if (item.Fails()) {
-            return item.ActionResult;
+            return item.ActionResult!;
          }
 
          return new ContentResult() { Content = process.Serialize(), ContentType = request.ContentType };

@@ -5,7 +5,7 @@ using Cfg.Net.Contracts;
 namespace TransformalizeModule.Services.Modifiers {
    public class Node : INode {
 
-      private Dictionary<string, IAttribute> _attributes;
+      private Dictionary<string, IAttribute>? _attributes;
 
       public Node(string name) {
          Name = name;

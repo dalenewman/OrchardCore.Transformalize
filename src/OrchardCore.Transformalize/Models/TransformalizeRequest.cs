@@ -5,7 +5,7 @@ namespace TransformalizeModule.Models {
       private string? _format;
 
       public string Mode { get; set; } = "default";
-      public string ContentItemId { get; set; } = string.Empty;
+      public string? ContentItemId { get; set; } = string.Empty;
       public bool Secure { get; set; } = true;
       public bool ValidateParameters { get; set; } = true;
       public string? Format {
@@ -22,7 +22,7 @@ namespace TransformalizeModule.Models {
       public string ContentType { get; private set; } = "text/html";
       public Dictionary<string, string>? InternalParameters { get; set; }
 
-      public TransformalizeRequest(string contentItemId) {
+      public TransformalizeRequest(string? contentItemId) {
          ContentItemId = contentItemId;
       }
    }

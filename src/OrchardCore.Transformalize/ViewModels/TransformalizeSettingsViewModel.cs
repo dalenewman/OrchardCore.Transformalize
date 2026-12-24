@@ -1,16 +1,17 @@
 ﻿namespace TransformalizeModule.ViewModels {
    public class TransformalizeSettingsViewModel {
-      public string CommonArrangement { get; set; }
-      public string DefaultPageSizes { get; set; }
-      public string DefaultPageSizesExtended { get; set; }
-      public string MapBoxToken { get; set; }
-      public string GoogleApiKey { get; set; }
+      // The display driver or model binder populates these properties.
+      public string CommonArrangement { get; set; } = null!;
+      public string DefaultPageSizes { get; set; } = null!;
+      public string DefaultPageSizesExtended { get; set; } = null!;
+      public string MapBoxToken { get; set; } = null!;
+      public string GoogleApiKey { get; set; } = null!;
 
-      public string BulkActionCreateTask { get; set; }
-      public string BulkActionWriteTask { get; set; }
-      public string BulkActionSummaryTask { get; set; }
-      public string BulkActionRunTask { get; set; }
-      public string BulkActionSuccessTask { get; set; }
-      public string BulkActionFailTask { get; set; }
+      public string BulkActionCreateTask { get; set; } = null!;
+      public string BulkActionWriteTask { get; set; } = null!;
+      public string BulkActionSummaryTask { get; set; } = null!;
+      public string BulkActionRunTask { get; set; } = null!;
+      public string BulkActionSuccessTask { get; set; } = null!;
+      public string BulkActionFailTask { get; set; } = null!;
    }
 }

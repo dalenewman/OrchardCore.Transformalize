@@ -49,7 +49,7 @@ namespace TransformalizeModule.Controllers {
          );
 
          if (form.Fails()) {
-            return form.ActionResult;
+            return form.ActionResult!;
          }
 
          this.SetFormInteractivity(Interactivity(form, contentItemId));
@@ -123,7 +123,7 @@ namespace TransformalizeModule.Controllers {
          );
 
          if (form.Fails()) {
-            return this.FormFailure(form.Process, form.ActionResult);
+            return this.FormFailure(form.Process, form.ActionResult!);
          }
 
          return this.FormFragment(Interactivity(form, contentItemId));
@@ -139,7 +139,7 @@ namespace TransformalizeModule.Controllers {
          var report = await _formService.ValidateForm(request);
 
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
 
          await _formService.RunAsync(report.Process, HttpContext.RequestAborted);

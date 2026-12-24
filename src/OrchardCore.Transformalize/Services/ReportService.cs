@@ -55,7 +55,7 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.CanAccess(contentItem);
       }
 
-      public async Task<ContentItem> GetByIdOrAliasAsync(string idOrAlias) {
+      public async Task<ContentItem?> GetByIdOrAliasAsync(string? idOrAlias) {
          return await _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
@@ -155,9 +155,10 @@ namespace TransformalizeModule.Services {
          // allow authorized users to mess with existing reports, but not save their edits (yet)
          if (authorized && !response.BreadCrumbs.Any() && request.Mode.In("default", "stream")) {
             response.Editable = true;
-            var process = new Transformalize.ConfigurationFacade.Process(response.Part.Arrangement.Text);
+            var part = response.Part!;
+            var process = new Transformalize.ConfigurationFacade.Process(part.Arrangement.Text);
             ModifyProcess(process);
-            response.Part.Arrangement.Text = process.Serialize();
+            part.Arrangement.Text = process.Serialize();
          }
 
          var contentItem = response.ContentItem ?? throw new InvalidOperationException("A report content item is required to load the arrangement.");
@@ -591,7 +592,7 @@ namespace TransformalizeModule.Services {
          response.Part.Arrangement.Text = process.Serialize();
          response.ContentItem.Weld(response.Part);
 
-         process = await _schemaService.LoadForSchemaAsync(response.ContentItem, "xml");
+         process = await _schemaService.LoadForSchemaAsync(response.ContentItem!, "xml");
          process = await _schemaService.GetSchemaAsync(process);
 
          var facade = new Transformalize.ConfigurationFacade.Process(process.Serialize());

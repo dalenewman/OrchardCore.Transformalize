@@ -90,12 +90,14 @@ public class ReportInteractivityTests {
          settings.Object, new ParameterService(accessor), schema.Object, null!, null!, null!);
 
       var connections = await CreateService().Validate(new TransformalizeRequest("browse"));
+      Assert.IsNotNull(connections.Part);
       StringAssert.Contains(connections.Part.Arrangement.Text, "/tenant/t/report/browse?t-con=warehouse");
 
       const string selection = "?t-con=warehouse&t-page=3&name=A%26B";
       context.Request.QueryString = new QueryString(selection);
       var tables = await CreateService().Validate(new TransformalizeRequest("browse"));
       var tableListUrl = "/tenant/t/report/browse" + selection;
+      Assert.IsNotNull(tables.Part);
       StringAssert.Contains(tables.Part.Arrangement.Text, $"name=A%26B&amp;{tableLink}");
       StringAssert.Contains(tables.Part.Arrangement.Text, $"ReturnUrl={Uri.EscapeDataString(tableListUrl)}");
       Assert.AreEqual("/tenant/t/report/browse", tables.BreadCrumbs.Single().Url);
@@ -104,6 +106,7 @@ public class ReportInteractivityTests {
       context.Request.QueryString = QueryString.Create("t-con", "warehouse").Add("t-tab", tableName).Add("ReturnUrl", tableListUrl);
       var table = await CreateService().Validate(new TransformalizeRequest("browse"));
       Assert.IsTrue(table.Editable);
+      Assert.IsNotNull(table.Part);
       Assert.AreEqual("Orders", new Process(table.Part.Arrangement.Text).Entities.Single().Name);
       Assert.AreEqual(tableListUrl, table.BreadCrumbs[1].Url);
    }
@@ -178,6 +181,7 @@ public class ReportInteractivityTests {
             <add name="Existing" raw="true" />
          </fields></add></entities></cfg>
          """);
+      Assert.IsNotNull(item);
       var arrangements = new Mock<IArrangementService>();
       arrangements.Setup(service => service.GetByIdOrAliasAsync("demo")).ReturnsAsync(item);
       arrangements.Setup(service => service.CanAccess(item)).ReturnsAsync(true);
@@ -236,7 +240,7 @@ public class ReportInteractivityTests {
          new CombinedLogger<OrchardConfigurationContainer>(NullLogger<OrchardConfigurationContainer>.Instance, new MemoryLogger(global::Transformalize.Contracts.LogLevel.Debug)),
          modifier.Object, null!, accessor);
 
-      await using var scope = await configuration.CreateScopeAsync(arrangement, CreateReport().ContentItem, parameters);
+      await using var scope = await configuration.CreateScopeAsync(arrangement, CreateReport().ContentItem!, parameters);
       var process = scope.Resolve<Process>();
 
       Assert.AreEqual("Filter", process.Parameters.Single(p => p.Name == "r").Value);
@@ -259,7 +263,7 @@ public class ReportInteractivityTests {
          new CombinedLogger<OrchardConfigurationContainer>(NullLogger<OrchardConfigurationContainer>.Instance, new MemoryLogger(global::Transformalize.Contracts.LogLevel.Debug)),
          null!, null!, context);
 
-      await using var scope = await configuration.CreateScopeAsync($"<cfg>{configurationXml}</cfg>", CreateReport().ContentItem,
+      await using var scope = await configuration.CreateScopeAsync($"<cfg>{configurationXml}</cfg>", CreateReport().ContentItem!,
          new Dictionary<string, string>(), validateParameters: false);
 
       StringAssert.Contains(string.Join(" ", scope.Resolve<Process>().Errors()), "uses the reserved 't-' prefix");
@@ -363,7 +367,7 @@ public class ReportInteractivityTests {
    private static ReportViewModel CreateModel(string query) {
       var report = CreateReport();
       var parameters = new QueryCollection(QueryHelpers.ParseQuery(query).ToDictionary(p => p.Key, p => p.Value));
-      return new ReportViewModel(report.Process, report.ContentItem, parameters, "demo") { ReportPath = "/tenant/t/report/demo", Settings = new TransformalizeSettings { DefaultPageSizes = "20,25,50,100" } };
+      return new ReportViewModel(report.Process, report.ContentItem!, parameters, "demo") { ReportPath = "/tenant/t/report/demo", Settings = new TransformalizeSettings { DefaultPageSizes = "20,25,50,100" } };
    }
 
    private static TransformalizeResponse<TransformalizeReportPart> CreateReport() {

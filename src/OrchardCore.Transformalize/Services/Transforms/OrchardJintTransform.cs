@@ -35,9 +35,10 @@ namespace TransformalizeModule.Services.Transforms {
 
       private readonly Engine _jint = new Engine();
       private readonly ParameterMatcher _parameterMatcher = new ParameterMatcher();
-      private readonly IMemoryCache _memoryCache;
-      private readonly ISignal _signal;
-      private readonly IReader _reader;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly IMemoryCache _memoryCache = null!;
+      private readonly ISignal _signal = null!;
+      private readonly IReader _reader = null!;
 
       public bool TryFirst { get; set; } = true;
 
@@ -115,7 +116,6 @@ namespace TransformalizeModule.Services.Transforms {
 
          if (!_memoryCache.TryGetValue(key, out CachedJintTransform? transform) || transform == null) {
 
-            transform = new CachedJintTransform();
             var scriptBuilder = new StringBuilder();
             var scriptReader = new ScriptReader(Context, _reader);
 
@@ -142,7 +142,9 @@ namespace TransformalizeModule.Services.Transforms {
             }
 
             // for js, always add the input parameter
-            transform.Input = MultipleInput().Union(new[] { Context.Field }).Distinct().ToArray();
+            transform = new CachedJintTransform {
+               Input = MultipleInput().Union(new[] { Context.Field }).Distinct().ToArray()
+            };
 
             if (Context.Process.Scripts.Any(s => s.Global && (s.Language == "js" || s.Language == Constants.DefaultSetting && s.File != null && s.File.EndsWith(".js", StringComparison.OrdinalIgnoreCase)))) {
                // load any global scripts

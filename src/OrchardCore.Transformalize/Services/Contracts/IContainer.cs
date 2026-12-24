@@ -23,8 +23,8 @@ using Process = Transformalize.Configuration.Process;
 
 namespace TransformalizeModule.Services.Contracts {
    public interface IContainer {
-      public Func<InputContext, IRowFactory, IRead> GetReaderAlternate { get; set; }
-      public Func<IRead, InputContext, IRowFactory, IRead> GetReaderDecorator { get; set; }
+      public Func<InputContext, IRowFactory, IRead>? GetReaderAlternate { get; set; }
+      public Func<IRead, InputContext, IRowFactory, IRead>? GetReaderDecorator { get; set; }
       Task<ILifetimeScope> CreateScopeAsync(Process process, IPipelineLogger logger, StreamWriter? streamWriter);
    }
 }

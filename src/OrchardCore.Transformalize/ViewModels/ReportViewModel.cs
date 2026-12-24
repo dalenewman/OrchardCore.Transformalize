@@ -12,7 +12,7 @@ namespace TransformalizeModule.ViewModels {
 
       public const string EditQueryName = ReportQuery.Edit;
 
-      private Dictionary<string, Parameter> _parameterLookup;
+      private Dictionary<string, Parameter>? _parameterLookup;
       private Dictionary<string, Parameter>? _inlines;
       private Process _process;
       private HashSet<string>? _topParameters;
@@ -90,7 +90,7 @@ namespace TransformalizeModule.ViewModels {
          IQueryCollection queryCollection,
          string idOrAlias
       ) {
-         Process = process;
+         _process = process;
          Item = item;
          Part = item.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart));
          IdOrAlias = idOrAlias;

@@ -48,10 +48,11 @@ public class ChartService : IChartService {
          };
       }
 
-      var idOrAlias = aliasPart?.Alias ?? chart.ContentItem.ContentItemId;
+      var contentItem = chart.ContentItem!;
+      var idOrAlias = aliasPart?.Alias ?? contentItem.ContentItemId;
 
       return new ChartViewModel {
-         ReportViewModel = new ReportViewModel(chart.Process, chart.ContentItem, _hca.HttpContext!.Request.Query, idOrAlias) {
+         ReportViewModel = new ReportViewModel(chart.Process, contentItem, _hca.HttpContext!.Request.Query, idOrAlias) {
             Settings = _settings.Settings,
             IdOrAlias = idOrAlias,
             EnableInlineParameters = false,

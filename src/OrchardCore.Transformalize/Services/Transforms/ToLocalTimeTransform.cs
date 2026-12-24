@@ -8,9 +8,10 @@ using Transformalize.Transforms;
 namespace TransformalizeModule.Services.Transforms {
    public class ToLocalTimeTransform : BaseTransform {
 
-      private readonly IClock _clock;
-      private readonly Transformalize.Configuration.Field _input;
-      private readonly Func<DateTime, DateTime> _transform;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly IClock _clock = null!;
+      private readonly Transformalize.Configuration.Field _input = null!;
+      private readonly Func<DateTime, DateTime> _transform = null!;
 
       public ToLocalTimeTransform(
          IContext? context = null,

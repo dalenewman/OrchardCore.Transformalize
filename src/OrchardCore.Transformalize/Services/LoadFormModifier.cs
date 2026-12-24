@@ -38,7 +38,7 @@ namespace TransformalizeModule.Services {
       private readonly CombinedLogger<LoadFormModifier> _logger;
       private readonly IContainer _container;
 
-      public ISerializer Serializer { get; set; }
+      public ISerializer? Serializer { get; set; }
 
       public LoadFormModifier(
          CombinedLogger<LoadFormModifier> logger,

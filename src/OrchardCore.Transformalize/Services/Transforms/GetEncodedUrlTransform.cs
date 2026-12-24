@@ -8,7 +8,8 @@ using Transformalize.Transforms;
 namespace TransformalizeModule.Services.Transforms {
    public class GetEncodedUrlTransform : BaseTransform {
 
-      private readonly string _url;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly string _url = null!;
 
       public GetEncodedUrlTransform(
          IHttpContextAccessor? httpContext = null,
