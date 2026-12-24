@@ -51,7 +51,7 @@ namespace TransformalizeModule.Services {
          try {
             var cv = _jint.Evaluate(request.Script);
             if (cv.IsBoolean()) {
-               result.Visible = (bool)cv.ToObject();
+               result.Visible = cv.AsBoolean();
                return result;
             } else {
                result.Faulted = true;

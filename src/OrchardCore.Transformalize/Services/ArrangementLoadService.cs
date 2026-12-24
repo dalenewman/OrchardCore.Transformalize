@@ -10,6 +10,7 @@ using Cfg.Net.Serializers;
 using Transformalize.Logging;
 using Transformalize.Impl;
 using TransformalizeModule.Ext;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Caching.Memory;
 using OrchardCore.Environment.Cache;
@@ -637,17 +638,17 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private static bool TryGetReportPart(ContentItem contentItem, out TransformalizeReportPart part) {
+      private static bool TryGetReportPart(ContentItem? contentItem, [NotNullWhen(true)] out TransformalizeReportPart? part) {
          part = contentItem?.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart));
          return part != null;
       }
 
-      private static bool TryGetTaskPart(ContentItem contentItem, out TransformalizeTaskPart part) {
+      private static bool TryGetTaskPart(ContentItem? contentItem, [NotNullWhen(true)] out TransformalizeTaskPart? part) {
          part = contentItem?.Get<TransformalizeTaskPart>(nameof(TransformalizeTaskPart));
          return part != null;
       }
 
-      private static bool TryGetFormPart(ContentItem contentItem, out TransformalizeFormPart part) {
+      private static bool TryGetFormPart(ContentItem? contentItem, [NotNullWhen(true)] out TransformalizeFormPart? part) {
          part = contentItem?.Get<TransformalizeFormPart>(nameof(TransformalizeFormPart));
          return part != null;
       }

@@ -41,6 +41,7 @@ namespace TransformalizeModule.Services.Transforms {
 
          _input = SingleInput();
 
+         // Both properties require the supplied ID to resolve to a file part.
          switch (Context.Operation.Property.ToLower()) {
             case "filepath":
             case "path":
@@ -53,7 +54,7 @@ namespace TransformalizeModule.Services.Transforms {
                      return string.Empty;
                   }
                   var file = svc.GetFilePart(val).Result;
-                  return file.FullPath.Text;
+                  return file!.FullPath.Text;
                };
                break;
             case "originalname":
@@ -67,7 +68,7 @@ namespace TransformalizeModule.Services.Transforms {
                      return string.Empty;
                   }
                   var file = svc.GetFilePart(val).Result;
-                  return file.OriginalName.Text;
+                  return file!.OriginalName.Text;
                };
                break;
             default:

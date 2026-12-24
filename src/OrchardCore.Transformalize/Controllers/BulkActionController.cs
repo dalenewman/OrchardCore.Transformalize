@@ -134,7 +134,8 @@ namespace TransformalizeModule.Controllers {
             };
 
             foreach (var field in entity.GetAllOutputFields()) {
-               writeParameters[field.Alias] = entity.Rows[0][field.Alias].ToString();
+               // Preserve the row's text conversion, including a null result from a custom value.
+               writeParameters[field.Alias] = entity.Rows[0][field.Alias].ToString()!;
             }
 
             var write = await _taskService.Validate(new TransformalizeRequest(taskNames.Write) { Secure = false, InternalParameters = writeParameters });
@@ -343,7 +344,7 @@ namespace TransformalizeModule.Controllers {
          return d;
       }
 
-      private static string GetFieldFromSummary(Process process, string fieldName) {
+      private static string? GetFieldFromSummary(Process? process, string fieldName) {
          if (process != null) {
             if (process.Entities.Any() && process.Entities[0].Rows.Any()) {
                var fields = process.Entities[0].GetAllOutputFields();

@@ -133,9 +133,9 @@ namespace TransformalizeModule.Services {
             if (output != null) {
                foreach (var parameter in process.Parameters) {
                   var field = modified.Entities[0].Fields.FirstOrDefault(f => f.Name == parameter.Name);
-                  // put the form submission value in the parameters
                   if(field != null) {
-                     parameters[parameter.Name] = output[field.Name].ToString();
+                     // Preserve the stored value's text conversion, including a null result.
+                     parameters[parameter.Name] = output[field.Name].ToString()!;
                   }
                }
             }

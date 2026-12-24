@@ -13,13 +13,13 @@ namespace TransformalizeModule.Services.Modifiers {
 
       public WorkingSet(INode container, string collectionName, string keyName) {
          Keys = new HashSet<string?>();
-         Collection =  container.SubNodes.FirstOrDefault(n => n.Name.Equals(collectionName, StringComparison.OrdinalIgnoreCase));
+         var collection = container.SubNodes.FirstOrDefault(n => n.Name.Equals(collectionName, StringComparison.OrdinalIgnoreCase));
 
-         if(Collection == null) {
-            var c = new Node(collectionName);
-            container.SubNodes.Add(c);
-            Collection = c;
+         if (collection == null) {
+            collection = new Node(collectionName);
+            container.SubNodes.Add(collection);
          }
+         Collection = collection;
 
          foreach (var node in Collection.SubNodes) {
             if (node.TryAttribute(keyName, out var field)) {
