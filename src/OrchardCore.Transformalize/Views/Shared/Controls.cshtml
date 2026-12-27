@@ -143,7 +143,7 @@
 
                if (Model.Item != null && await auth.AuthorizeAsync(Context.User, OrchardCore.Contents.CommonPermissions.EditContent, Model.Item)) {
                   if (Model.BreadCrumbs.Any()){
-                     if (!string.IsNullOrEmpty(Context.Request.Query[ReportQuery.BrowseTable].ToString())){
+                     if (Model.Editable) {
                         var currentUrl = Context.Request.GetEncodedUrl();
                         var saveUrl = new Flurl.Url(currentUrl).SetQueryParam(ReportQuery.BrowseSave, "true");
                         <a title="save and edit this" class="btn btn-warning btn-sm" href="@saveUrl">

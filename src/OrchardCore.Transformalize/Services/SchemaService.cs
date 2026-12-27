@@ -37,6 +37,10 @@ namespace TransformalizeModule.Services {
          return await _schemaService.GetSchemaAsync(process);
       }
 
+      public Task<Schema> GetElasticsearchIndexSchemaAsync(Connection connection, CancellationToken token) {
+         return _schemaService.GetElasticsearchIndexSchemaAsync(connection, token);
+      }
+
       public async Task<TransformalizeResponse<ContentPart>> Validate(TransformalizeRequest request) {
 
          var response = new TransformalizeResponse<ContentPart>(request.Format) {

@@ -4,6 +4,9 @@ using OrchardCore.Alias.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.Data;
 using OrchardCore.Title.Models;
+using System.Net;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Transformalize.Configuration;
@@ -114,13 +117,17 @@ namespace TransformalizeModule.Services {
 
                   response.BreadCrumbs.Add(new BreadCrumb("Browse", browsePath));
 
-                  if (TryTable(out string schema, out string table)) {
+                  if (connection.Provider == "elasticsearch") {
+                     if (!await PrepareElasticsearchIndexAsync(request, response, connection)) {
+                        return response;
+                     }
+                  } else if (TryTable(out string schema, out string table)) {
                      if (TryBrowseReturnUrl(out string returnUrl)) {
                         response.BreadCrumbs.Add(new BreadCrumb(connection.Name, returnUrl));
                      } else {
                         response.BreadCrumbs.Add(new BreadCrumb(connection.Name, QueryHelpers.AddQueryString(browsePath, ReportQuery.BrowseConnection, connection.Name)));
                      }
-                     await PrepareTableAsync(response, connection, schema, table);
+                     await PrepareTableAsync(response, connection, schema, table, fields: null);
                      response.Editable = true;
                   } else {
                      PrepareTables(response, connection, $"{browsePath}{req.QueryString}");
@@ -305,7 +312,7 @@ namespace TransformalizeModule.Services {
                },
                new Field {
                   Name = "Database",
-                  Label = "Database / File",
+                  Label = "Database, File, or Index",
                   Type = "string",
                   Length = "128",
                   Sortable = "false"
@@ -319,14 +326,22 @@ namespace TransformalizeModule.Services {
 
             var newUrl = QueryHelpers.AddQueryString(currentUrl, ReportQuery.BrowseConnection, c.Name);
 
-            var database = c.Provider == "sqlite" ? c.File : c.Database;
+            var target = c.Provider switch {
+               "sqlite" => c.File,
+               "elasticsearch" => c.Index,
+               _ => c.Database
+            };
+            var name = HtmlEncoder.Default.Encode(c.Name);
+            if (c.Provider != "elasticsearch" || ElasticsearchIndexSchemaReader.IsConcreteIndex(c.Index)) {
+               name = $"<a href=\"{HtmlEncoder.Default.Encode(newUrl)}\">{name}</a>";
+            }
             process.Entities[0].Rows.Add(new Transformalize.Impl.CfgRow(["Name", "Provider", "Database"]) {
                Map = new Dictionary<string, short> {
                         { "Name", 0 },
                         { "Provider", 1 },
                         { "Database", 2 }
                      },
-               Storage = [$"<a href=\"{newUrl}\">{c.Name}</a>", c.Provider, database]
+               Storage = [name, c.Provider, target]
             });
          }
 
@@ -351,6 +366,39 @@ namespace TransformalizeModule.Services {
                Storage = [$"<a href=\"{newUrl}\">{Common.OrchardConnectionName}</a>", Common.OrchardConnectionName, Common.OrchardConnectionName]
             });
          }
+      }
+
+      private async Task<bool> PrepareElasticsearchIndexAsync(TransformalizeRequest request,
+         TransformalizeResponse<TransformalizeReportPart> response, Connection connection) {
+         if (!connection.Browse || !ElasticsearchIndexSchemaReader.IsConcreteIndex(connection.Index) ||
+            (_parameters.TryGetValue(ReportQuery.BrowseTable, out var selection) && !string.IsNullOrEmpty(selection) && selection != connection.Index)) {
+            SetupNotFoundResponse(request, response);
+            return false;
+         }
+
+         Schema schema;
+         try {
+            schema = await _schemaService.GetElasticsearchIndexSchemaAsync(connection, _httpContextAccessor.HttpContext!.RequestAborted);
+         } catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound) {
+            SetupNotFoundResponse(request, response);
+            return false;
+         } catch (HttpRequestException ex) {
+            response.ContentItem = new ContentItem { DisplayText = connection.Name };
+            SetupCustomErrorResponse(request, response, ex.Message);
+            return false;
+         } catch (JsonException) {
+            response.ContentItem = new ContentItem { DisplayText = connection.Name };
+            SetupCustomErrorResponse(request, response, "Elasticsearch returned invalid index metadata.");
+            return false;
+         }
+         if (schema.Entities.Count == 0) {
+            SetupNotFoundResponse(request, response);
+            return false;
+         }
+
+         await PrepareTableAsync(response, connection, string.Empty, connection.Index, schema.Entities[0].Fields);
+         response.Editable = true;
+         return true;
       }
 
       private void PrepareTables(TransformalizeResponse<TransformalizeReportPart> response, Connection connection, string currentUrl) {
@@ -450,16 +498,20 @@ namespace TransformalizeModule.Services {
          response.ContentItem.Weld(new TitlePart { Title = "Tables or Views" });
       }
 
-      private async Task PrepareTableAsync(TransformalizeResponse<TransformalizeReportPart> response, Connection connection, string schema, string table) {
+      private async Task PrepareTableAsync(TransformalizeResponse<TransformalizeReportPart> response, Connection connection, string schema, string table, List<Field>? fields) {
 
          // Create a views arrangement for connection
          var process = new Process { Name = table, ReadOnly = true };
-         process.Connections.Add(connection);
+         if (fields != null && process.Output == connection.Name) {
+            process.Output = "report-output";
+         }
+         process.Connections.Add(fields == null ? connection : new Connection { Name = connection.Name, Index = table });
 
          process.Entities.Add(new Entity {
             Name = table,
             Schema = schema,
-            Input = connection.Name
+            Input = connection.Name,
+            Fields = fields ?? []
          });
 
          process.Actions.Add(new Transformalize.Configuration.Action() {
@@ -472,7 +524,7 @@ namespace TransformalizeModule.Services {
             var httpContext = _httpContextAccessor.HttpContext ?? throw new InvalidOperationException("An active HTTP request is required to save and edit a report.");
 
             response.ContentItem = new ContentItem();
-            process = await ComposeArrangementAsync(response, process, table);
+            process = await ComposeArrangementAsync(response, process, table, fields == null);
 
             var contentItem = await _contentManager.NewAsync("TransformalizeReport");
             contentItem.Apply(new TitlePart { Title = table });
@@ -480,15 +532,22 @@ namespace TransformalizeModule.Services {
             await _contentManager.CreateAsync(contentItem);
 
             process.Name = contentItem.ContentItemId;
-            ClearConnectionDetails(process);
+            if (fields == null) {
+               ClearConnectionDetails(process);
+            }
             process.Connections.RemoveAt(1);
 
-            foreach (var field in process.Entities[0].Fields) {
+            var entity = process.Entities[0];
+            foreach (var field in entity.Fields) {
                field.Src = string.Empty;
                if(field.Input) {
                   field.Label = null;
-                  field.Sortable = null;
-                  field.SortField = null;
+                  if (fields == null || (field.Sortable == "true" && entity.Sortable != "false")) {
+                     field.Sortable = null;
+                  }
+                  if (fields == null || field.SortField == field.Name) {
+                     field.SortField = null;
+                  }
                   if (field.Alias != null && !field.Alias.EndsWith("Alias")) {
                      field.Alias = null;
                   }
@@ -520,7 +579,7 @@ namespace TransformalizeModule.Services {
 
          } else {
             response.ContentItem = new ContentItem();
-            process = await ComposeArrangementAsync(response, process, table);
+            await ComposeArrangementAsync(response, process, table, fields == null);
          }
       }
 
@@ -585,15 +644,21 @@ namespace TransformalizeModule.Services {
 
       }
 
-      public async Task<Process> ComposeArrangementAsync(TransformalizeResponse<TransformalizeReportPart> response, Process process, string table) {
+      public Task<Process> ComposeArrangementAsync(TransformalizeResponse<TransformalizeReportPart> response, Process process, string table) {
+         return ComposeArrangementAsync(response, process, table, discoverFields: true);
+      }
+
+      private async Task<Process> ComposeArrangementAsync(TransformalizeResponse<TransformalizeReportPart> response, Process process, string table, bool discoverFields) {
 
          response.ContentItem.Weld(new TitlePart { Title = table });
          response.Part = new TransformalizeReportPart();
          response.Part.Arrangement.Text = process.Serialize();
          response.ContentItem.Weld(response.Part);
 
-         process = await _schemaService.LoadForSchemaAsync(response.ContentItem!, "xml");
-         process = await _schemaService.GetSchemaAsync(process);
+         if (discoverFields) {
+            process = await _schemaService.LoadForSchemaAsync(response.ContentItem!, "xml");
+            process = await _schemaService.GetSchemaAsync(process);
+         }
 
          var facade = new Transformalize.ConfigurationFacade.Process(process.Serialize());
          ModifyProcess(facade);
@@ -673,7 +738,7 @@ namespace TransformalizeModule.Services {
                      T = $"copy({original.Alias}).ellipsis(20).format(<span title=\"{{{encoded.Name}}}\">{{{original.Name}}}</span>)",
                      Raw = "true",
                      Export = "false",
-                     SortField = original.Name,
+                     SortField = string.IsNullOrEmpty(original.SortField) ? original.Name : original.SortField,
                      Sortable = "true"
                   };
                   process.Entities[0].Fields.Insert(fieldIndex + 2, ellipsis);
