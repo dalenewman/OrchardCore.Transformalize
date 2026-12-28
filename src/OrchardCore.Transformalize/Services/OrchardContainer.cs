@@ -47,6 +47,7 @@ using Transformalize.Providers.PostgreSql;
 using Transformalize.Providers.PostgreSql.Autofac;
 using Transformalize.Providers.Sqlite.Autofac;
 using Transformalize.Providers.SQLite;
+using Transformalize.Providers.Solr.Autofac;
 using Transformalize.Providers.SqlServer;
 using Transformalize.Providers.SqlServer.Autofac;
 using Transformalize.Providers.File.Autofac;
@@ -190,7 +191,7 @@ namespace TransformalizeModule.Services {
 
          // search engines
          if (providers.Contains("elasticsearch")) { builder.RegisterModule(new ElasticsearchModule()); }
-         // solr
+         if (providers.Contains("solr")) { builder.RegisterModule(new SolrModule()); }
          // lucene
 
          // importing, exporting

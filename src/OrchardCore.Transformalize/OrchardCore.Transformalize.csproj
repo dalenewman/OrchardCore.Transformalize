@@ -68,6 +68,7 @@
       <PackageReference Include="Transformalize.Provider.MySql.Autofac" Version="2.0.0-preview.1" />
       <PackageReference Include="Transformalize.Provider.PostgreSql.Autofac" Version="2.0.0-preview.1" />
       <PackageReference Include="Transformalize.Provider.Sqlite.Autofac" Version="2.0.0-preview.1" />
+      <PackageReference Include="Transformalize.Provider.Solr.Autofac" Version="2.0.0-preview.3" />
       <PackageReference Include="Transformalize.Provider.SqlServer.Autofac" Version="2.0.0-preview.2" />
       <PackageReference Include="Transformalize.Transform.Ado.Autofac" Version="2.0.0-preview.1" />
       <PackageReference Include="Transformalize.Transform.Compression" Version="2.0.0-preview.1" />

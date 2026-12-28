@@ -169,6 +169,8 @@
                               default:
                                  if (field.Raw) {
                                     @Html.Raw(row[field.Alias])
+                                 } else if (field.Type == "object" && row[field.Alias] is System.Collections.IList values) {
+                                    @System.Text.Json.JsonSerializer.Serialize(values)
                                  } else {
                                     @row[field.Alias]
                                  }

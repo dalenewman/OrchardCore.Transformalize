@@ -119,14 +119,20 @@ public class ReportInteractivityTests {
    }
 
    [DataTestMethod]
-   [DataRow("search")]
-   [DataRow("output")]
-   public async Task ElasticsearchBrowseOpensTheConfiguredIndexFromTheConnectionsList(string connectionName) {
-      const string index = "orders.2026";
+   [DataRow("elasticsearch", "search")]
+   [DataRow("elasticsearch", "output")]
+   [DataRow("solr", "search")]
+   [DataRow("solr", "output")]
+   public async Task SearchBrowseOpensAndSavesTheConfiguredTarget(string provider, string connectionName) {
+      const string target = "orders.2026";
       var context = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Administrator")])) };
       context.Request.PathBase = "/tenant";
       context.Request.Path = "/t/report/browse";
-      var connection = new Connection { Name = connectionName, Provider = "elasticsearch", Index = index, Password = "test-password", Browse = true };
+      var connection = new Connection {
+         Name = connectionName, Provider = provider, Password = "test-password", Browse = true,
+         Index = provider == "elasticsearch" ? target : string.Empty,
+         Core = provider == "solr" ? target : string.Empty
+      };
       var settings = new Mock<ISettingsService>();
       settings.SetupGet(s => s.Process).Returns(new Process { Connections = [connection] });
       settings.SetupGet(s => s.Connections).Returns(new Dictionary<string, Connection> { [connection.Name] = connection });
@@ -134,16 +140,21 @@ public class ReportInteractivityTests {
       loader.Setup(s => s.LoadForReportAsync(It.IsAny<ContentItem>(), null!)).ReturnsAsync((ContentItem item, string _) =>
          new Process(item.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart)).Arrangement.Text) { Status = 200 });
       var schema = new Mock<ISchemaService>();
-      schema.Setup(s => s.GetElasticsearchIndexSchemaAsync(connection, context.RequestAborted))
-         .ReturnsAsync(new Schema {
-            Entities = [new Entity { Name = index, Fields = [
-               new Field { Name = "message", Sortable = "true", SortField = "message_sort" },
-               new Field { Name = "message_sort", Input = false, Output = false, Export = "false", Sortable = "true" },
-               new Field { Name = "score", Type = "int", Sortable = "true" },
-               new Field { Name = "notes", Sortable = "false" }
-            ] }]
-         });
-      var savedItem = new ContentItem { ContentItemId = "saved-index-report" };
+      var targetSchema = new Schema {
+         Entities = [new Entity { Name = target, Fields = [
+            new Field { Name = "message", Sortable = "true", SortField = "message_sort" },
+            new Field { Name = "message_sort", Input = false, Output = false, Export = "false", Sortable = "true" },
+            new Field { Name = "score", Type = "int", Sortable = "true" },
+            new Field { Name = "notes", Sortable = "false" }
+         ] }]
+      };
+      if (provider == "solr") {
+         targetSchema.Entities[0].Fields.Add(new Field { Name = "_version_" });
+         schema.Setup(s => s.GetSolrCoreSchemaAsync(connection, context.RequestAborted)).ReturnsAsync(targetSchema);
+      } else {
+         schema.Setup(s => s.GetElasticsearchIndexSchemaAsync(connection, context.RequestAborted)).ReturnsAsync(targetSchema);
+      }
+      var savedItem = new ContentItem { ContentItemId = "saved-search-report" };
       var contentManager = new Mock<IContentManager>();
       contentManager.Setup(manager => manager.NewAsync("TransformalizeReport")).ReturnsAsync(savedItem);
       var accessor = new HttpContextAccessor { HttpContext = context };
@@ -154,9 +165,9 @@ public class ReportInteractivityTests {
       Assert.IsTrue(connections.Valid);
       Assert.AreEqual("Connections", connections.Process.Name);
       var connectionList = connections.Process.Entities.Single();
-      Assert.AreEqual("Database, File, or Index", connectionList.Fields.Single(field => field.Name == "Database").Label);
-      var row = connectionList.Rows.Single(row => (string)row["Provider"] == "elasticsearch");
-      Assert.AreEqual(index, row["Database"]);
+      Assert.AreEqual("Database, File, Index, or Core", connectionList.Fields.Single(field => field.Name == "Database").Label);
+      var row = connectionList.Rows.Single(row => (string)row["Provider"] == provider);
+      Assert.AreEqual(target, row["Database"]);
       var link = (string)row["Name"];
       var listUrl = "/tenant/t/report/browse";
       Assert.AreEqual($"<a href=\"{listUrl}?t-con={connectionName}\">{connectionName}</a>", link);
@@ -167,10 +178,12 @@ public class ReportInteractivityTests {
       Assert.IsTrue(selected.Valid);
       Assert.IsTrue(selected.Editable);
       var entity = selected.Process.Entities.Single();
-      Assert.AreEqual(index, entity.Name);
+      Assert.AreEqual(target, entity.Name);
       Assert.AreEqual("message_sort", entity.GetField("message").SortField);
       Assert.IsFalse(entity.GetField("message_sort").Output);
-      Assert.AreEqual(index, selected.Process.Connections.Single(c => c.Name == connection.Name).Index);
+      var selectedConnection = selected.Process.Connections.Single(c => c.Name == connection.Name);
+      Assert.AreEqual(target, provider == "solr" ? selectedConnection.Core : selectedConnection.Index);
+      Assert.IsFalse(entity.Fields.Any(field => field.Name == "_version_"));
       Assert.AreEqual("internal", selected.Process.GetOutputConnection().Provider);
       Assert.IsFalse(selected.Part!.Arrangement.Text.Contains(connection.Password, StringComparison.Ordinal));
       Assert.AreEqual(listUrl, selected.BreadCrumbs.Single().Url);
@@ -187,7 +200,7 @@ public class ReportInteractivityTests {
       Assert.AreEqual("true", (string?)savedFields["message_sort"].Attribute("sortable"));
       var savedProcess = new Process(savedArrangement);
       var savedConnection = savedProcess.Connections.Single(c => c.Name == connection.Name);
-      Assert.AreEqual(index, savedConnection.Index);
+      Assert.AreEqual(target, provider == "solr" ? savedConnection.Core : savedConnection.Index);
       Assert.AreEqual(global::Transformalize.Constants.DefaultSetting, savedConnection.Provider);
       var savedEntity = savedProcess.Entities.Single();
       Assert.AreEqual("true", savedEntity.GetField("message").Sortable);
@@ -195,22 +208,26 @@ public class ReportInteractivityTests {
       Assert.AreEqual("true", savedEntity.GetField("score").Sortable);
       Assert.AreEqual("false", savedEntity.GetField("notes").Sortable);
       Assert.IsFalse(savedEntity.GetField("message_sort").Output);
-      Assert.AreEqual(index, connection.Index);
+      Assert.AreEqual(target, provider == "solr" ? connection.Core : connection.Index);
    }
 
    [DataTestMethod]
-   [DataRow(true, "orders.2026", "other")]
-   [DataRow(true, "orders.2026", "*")]
-   [DataRow(false, "orders.2026", "orders.2026")]
-   [DataRow(true, "", null)]
-   [DataRow(true, "orders-*", null)]
-   public async Task ElasticsearchBrowseRejectsUnconfiguredTargetsBeforeReadingSchema(bool browse, string index, string? selection) {
+   [DataRow("elasticsearch", true, "orders.2026", "other")]
+   [DataRow("elasticsearch", true, "orders.2026", "*")]
+   [DataRow("elasticsearch", false, "orders.2026", "orders.2026")]
+   [DataRow("elasticsearch", true, "", null)]
+   [DataRow("elasticsearch", true, "orders-*", null)]
+   [DataRow("solr", true, "crime.2026", "other")]
+   [DataRow("solr", false, "crime.2026", "crime.2026")]
+   [DataRow("solr", true, "", null)]
+   [DataRow("solr", true, "../crime", null)]
+   public async Task SearchBrowseRejectsUnconfiguredTargetsBeforeReadingSchema(string provider, bool browse, string target, string? selection) {
       var context = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Administrator")])) };
       context.Request.QueryString = QueryString.Create(ReportQuery.BrowseConnection, "search");
       if (selection != null) {
          context.Request.QueryString = context.Request.QueryString.Add(ReportQuery.BrowseTable, selection);
       }
-      var connection = new Connection { Name = "search", Provider = "elasticsearch", Index = index, Browse = browse };
+      var connection = new Connection { Name = "search", Provider = provider, Index = target, Core = target, Browse = browse };
       var settings = new Mock<ISettingsService>();
       settings.SetupGet(s => s.Connections).Returns(new Dictionary<string, Connection> { [connection.Name] = connection });
       var arrangements = new Mock<IArrangementService>();

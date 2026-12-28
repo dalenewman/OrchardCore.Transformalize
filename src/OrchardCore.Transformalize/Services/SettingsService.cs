@@ -204,6 +204,9 @@ namespace TransformalizeModule.Services {
                   if (commonConnection.Provider == "elasticsearch" && !string.IsNullOrEmpty(connection.Index)) {
                      commonConnection = commonConnection.Clone();
                      commonConnection.Index = connection.Index;
+                  } else if (commonConnection.Provider == "solr" && !string.IsNullOrEmpty(connection.Core)) {
+                     commonConnection = commonConnection.Clone();
+                     commonConnection.Core = connection.Core;
                   }
                   process.Connections[i] = commonConnection;
                   process.Connections[i].Key = key;
@@ -297,6 +300,9 @@ namespace TransformalizeModule.Services {
                   if (commonConnection.Provider == "elasticsearch" && !string.IsNullOrEmpty(connection.Index)) {
                      commonConnection = commonConnection.Clone();
                      commonConnection.Index = connection.Index;
+                  } else if (commonConnection.Provider == "solr" && !string.IsNullOrEmpty(connection.Core)) {
+                     commonConnection = commonConnection.Clone();
+                     commonConnection.Core = connection.Core;
                   }
                   process.Connections[i] = commonConnection;
                   process.Connections[i].Table = table;

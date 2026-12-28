@@ -117,8 +117,8 @@ namespace TransformalizeModule.Services {
 
                   response.BreadCrumbs.Add(new BreadCrumb("Browse", browsePath));
 
-                  if (connection.Provider == "elasticsearch") {
-                     if (!await PrepareElasticsearchIndexAsync(request, response, connection)) {
+                  if (connection.Provider is "elasticsearch" or "solr") {
+                     if (!await PrepareSearchReportAsync(request, response, connection)) {
                         return response;
                      }
                   } else if (TryTable(out string schema, out string table)) {
@@ -312,7 +312,7 @@ namespace TransformalizeModule.Services {
                },
                new Field {
                   Name = "Database",
-                  Label = "Database, File, or Index",
+                  Label = "Database, File, Index, or Core",
                   Type = "string",
                   Length = "128",
                   Sortable = "false"
@@ -329,10 +329,11 @@ namespace TransformalizeModule.Services {
             var target = c.Provider switch {
                "sqlite" => c.File,
                "elasticsearch" => c.Index,
+               "solr" => c.Core,
                _ => c.Database
             };
             var name = HtmlEncoder.Default.Encode(c.Name);
-            if (c.Provider != "elasticsearch" || ElasticsearchIndexSchemaReader.IsConcreteIndex(c.Index)) {
+            if (CanBrowseTarget(c)) {
                name = $"<a href=\"{HtmlEncoder.Default.Encode(newUrl)}\">{name}</a>";
             }
             process.Entities[0].Rows.Add(new Transformalize.Impl.CfgRow(["Name", "Provider", "Database"]) {
@@ -368,17 +369,27 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private async Task<bool> PrepareElasticsearchIndexAsync(TransformalizeRequest request,
+      private static bool CanBrowseTarget(Connection connection) => connection.Provider switch {
+         "elasticsearch" => ElasticsearchIndexSchemaReader.IsConcreteIndex(connection.Index),
+         "solr" => connection.Core is { Length: > 0 } core && core is not ("." or "..") && Regex.IsMatch(core, @"\A[A-Za-z0-9_.-]+\z"),
+         _ => true
+      };
+
+      private async Task<bool> PrepareSearchReportAsync(TransformalizeRequest request,
          TransformalizeResponse<TransformalizeReportPart> response, Connection connection) {
-         if (!connection.Browse || !ElasticsearchIndexSchemaReader.IsConcreteIndex(connection.Index) ||
-            (_parameters.TryGetValue(ReportQuery.BrowseTable, out var selection) && !string.IsNullOrEmpty(selection) && selection != connection.Index)) {
+         var solr = connection.Provider == "solr";
+         var target = solr ? connection.Core : connection.Index;
+         if (!connection.Browse || !CanBrowseTarget(connection) ||
+            (_parameters.TryGetValue(ReportQuery.BrowseTable, out var selection) && !string.IsNullOrEmpty(selection) && selection != target)) {
             SetupNotFoundResponse(request, response);
             return false;
          }
 
          Schema schema;
          try {
-            schema = await _schemaService.GetElasticsearchIndexSchemaAsync(connection, _httpContextAccessor.HttpContext!.RequestAborted);
+            var token = _httpContextAccessor.HttpContext!.RequestAborted;
+            schema = solr ? await _schemaService.GetSolrCoreSchemaAsync(connection, token)
+               : await _schemaService.GetElasticsearchIndexSchemaAsync(connection, token);
          } catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound) {
             SetupNotFoundResponse(request, response);
             return false;
@@ -388,7 +399,7 @@ namespace TransformalizeModule.Services {
             return false;
          } catch (JsonException) {
             response.ContentItem = new ContentItem { DisplayText = connection.Name };
-            SetupCustomErrorResponse(request, response, "Elasticsearch returned invalid index metadata.");
+            SetupCustomErrorResponse(request, response, solr ? "Solr returned invalid core metadata." : "Elasticsearch returned invalid index metadata.");
             return false;
          }
          if (schema.Entities.Count == 0) {
@@ -396,7 +407,12 @@ namespace TransformalizeModule.Services {
             return false;
          }
 
-         await PrepareTableAsync(response, connection, string.Empty, connection.Index, schema.Entities[0].Fields);
+         var fields = schema.Entities[0].Fields;
+         if (solr) {
+            fields = fields.Where(field => !Transformalize.Constants.InvalidFieldNames.Contains(field.Name) &&
+               field.Name is not ("_root_" or "_nest_path_" or "_version_" or "_text_")).ToList();
+         }
+         await PrepareTableAsync(response, connection, string.Empty, target, fields);
          response.Editable = true;
          return true;
       }
@@ -505,7 +521,11 @@ namespace TransformalizeModule.Services {
          if (fields != null && process.Output == connection.Name) {
             process.Output = "report-output";
          }
-         process.Connections.Add(fields == null ? connection : new Connection { Name = connection.Name, Index = table });
+         process.Connections.Add(fields == null ? connection : new Connection {
+            Name = connection.Name,
+            Core = connection.Provider == "solr" ? table : string.Empty,
+            Index = connection.Provider == "elasticsearch" ? table : string.Empty
+         });
 
          process.Entities.Add(new Entity {
             Name = table,

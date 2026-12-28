@@ -41,6 +41,10 @@ namespace TransformalizeModule.Services {
          return _schemaService.GetElasticsearchIndexSchemaAsync(connection, token);
       }
 
+      public Task<Schema> GetSolrCoreSchemaAsync(Connection connection, CancellationToken token) {
+         return _schemaService.GetSolrCoreSchemaAsync(connection, token);
+      }
+
       public async Task<TransformalizeResponse<ContentPart>> Validate(TransformalizeRequest request) {
 
          var response = new TransformalizeResponse<ContentPart>(request.Format) {
