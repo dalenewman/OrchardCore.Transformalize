@@ -10,6 +10,7 @@ using Cfg.Net.Serializers;
 using Transformalize.Logging;
 using Transformalize.Impl;
 using TransformalizeModule.Ext;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Caching.Memory;
 using OrchardCore.Environment.Cache;
@@ -63,8 +64,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // modify entities for output/export differences
@@ -86,7 +87,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string format = null) {
+      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string? format = null) {
 
          if (!TryGetReportPart(contentItem, out var part)) {
             return new Process { Status = 500, Message = "Error", Log = new List<LogEntry>() { new LogEntry(LogLevel.Error, null, $"LoadForReport can't load {contentItem.ContentType}.") } };
@@ -110,8 +111,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // disable internal actions
@@ -146,8 +147,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // disable internal actions
@@ -211,8 +212,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          // disable internal actions
@@ -344,8 +345,8 @@ namespace TransformalizeModule.Services {
 
          AddSrc(process);
 
-         if (_parameters.ContainsKey("sort") && _parameters["sort"] != null) {
-            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters["sort"]);
+         if (_parameters.ContainsKey(ReportQuery.Sort) && _parameters[ReportQuery.Sort] != null) {
+            _sortService.AddSortToEntity(part, process.Entities.First(), _parameters[ReportQuery.Sort]);
          }
 
          var o = process.GetOutputConnection();
@@ -376,7 +377,7 @@ namespace TransformalizeModule.Services {
          return false;
       }
 
-      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string, string> parameters = null, string format = null) {
+      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null, string? format = null) {
 
          Process process;
 
@@ -389,7 +390,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string format = null) {
+      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string? format = null) {
 
          Process process;
 
@@ -404,7 +405,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string, string> parameters = null) {
+      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null) {
 
          Process process;
 
@@ -441,7 +442,7 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string> parameters = null, string format = null) {
+      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null, string? format = null) {
 
          Process process;
 
@@ -480,19 +481,19 @@ namespace TransformalizeModule.Services {
          return process;
       }
 
-      private async Task<Process> LoadInternalAsync(TransformalizeTaskPart part, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(TransformalizeTaskPart part, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
          return await LoadInternalAsync(part.Arrangement.Text, part.ContentItem, parameters, serializer);
       }
 
-      private async Task<Process> LoadInternalAsync(TransformalizeReportPart part, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(TransformalizeReportPart part, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
          return await LoadInternalAsync(part.Arrangement.Text, part.ContentItem, parameters, serializer);
       }
 
-      private async Task<Process> LoadInternalAsync(TransformalizeFormPart part, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(TransformalizeFormPart part, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
          return await LoadInternalAsync(part.Arrangement.Text, part.ContentItem, parameters, serializer);
       }
 
-      private async Task<Process> LoadInternalAsync(string arrangement, ContentItem item, IDictionary<string, string> parameters = null, ISerializer serializer = null) {
+      private async Task<Process> LoadInternalAsync(string arrangement, ContentItem item, IDictionary<string, string>? parameters = null, ISerializer? serializer = null) {
 
          Process process;
 
@@ -540,9 +541,9 @@ namespace TransformalizeModule.Services {
       /// <param name="process">the transformalize report process</param>
       /// <param name="parameters">incoming parameters</param>
       internal static void EnforcePageSize(Process process, IDictionary<string, string> parameters, ReportPaging paging) {
-         var page = parameters.TryGetValue("page", out var rawPage) && int.TryParse(rawPage, out var parsedPage)
+         var page = parameters.TryGetValue(ReportQuery.Page, out var rawPage) && int.TryParse(rawPage, out var parsedPage)
             && parsedPage > 0 ? parsedPage : 1;
-         var size = paging.NormalizeSize(parameters.TryGetValue("size", out var rawSize) ? rawSize : null);
+         var size = paging.NormalizeSize(parameters.TryGetValue(ReportQuery.Size, out var rawSize) ? rawSize : null);
          foreach (var entity in process.Entities) {
             entity.Page = page;
             entity.Size = size;
@@ -637,18 +638,18 @@ namespace TransformalizeModule.Services {
          }
       }
 
-      private static bool TryGetReportPart(ContentItem contentItem, out TransformalizeReportPart part) {
-         part = contentItem?.As<TransformalizeReportPart>();
+      private static bool TryGetReportPart(ContentItem? contentItem, [NotNullWhen(true)] out TransformalizeReportPart? part) {
+         part = contentItem?.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart));
          return part != null;
       }
 
-      private static bool TryGetTaskPart(ContentItem contentItem, out TransformalizeTaskPart part) {
-         part = contentItem?.As<TransformalizeTaskPart>();
+      private static bool TryGetTaskPart(ContentItem? contentItem, [NotNullWhen(true)] out TransformalizeTaskPart? part) {
+         part = contentItem?.Get<TransformalizeTaskPart>(nameof(TransformalizeTaskPart));
          return part != null;
       }
 
-      private static bool TryGetFormPart(ContentItem contentItem, out TransformalizeFormPart part) {
-         part = contentItem?.As<TransformalizeFormPart>();
+      private static bool TryGetFormPart(ContentItem? contentItem, [NotNullWhen(true)] out TransformalizeFormPart? part) {
+         part = contentItem?.Get<TransformalizeFormPart>(nameof(TransformalizeFormPart));
          return part != null;
       }
 

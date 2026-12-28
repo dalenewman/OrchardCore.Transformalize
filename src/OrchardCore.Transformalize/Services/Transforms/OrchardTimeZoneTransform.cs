@@ -12,11 +12,12 @@ namespace TransformalizeModule.Services.Transforms {
    /// </summary>
    public class OrchardTimeZoneTransform : BaseTransform {
 
-      private readonly Transformalize.Configuration.Field _input;
-      private readonly Func<DateTime, DateTime> _transform;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly Transformalize.Configuration.Field _input = null!;
+      private readonly Func<DateTime, DateTime> _transform = null!;
 
       public OrchardTimeZoneTransform(
-         IContext context = null
+         IContext? context = null
       ) : base(context, "datetime") {
 
          if (IsMissingContext()) {
@@ -49,6 +50,10 @@ namespace TransformalizeModule.Services.Transforms {
          if (toTimeZone == null) {
             Run = false;
             Context.Error($"The to time zone id {Context.Operation.ToTimeZone} is invalid. See IANA time zones.");
+         }
+
+         if (fromTimeZone == null || toTimeZone == null) {
+            return;
          }
 
          _transform = (dt) => {

@@ -6,13 +6,13 @@
 @{
    var firstEntity = Model.Process.Entities.First();
    var sortService = Context.RequestServices.GetRequiredService<ISortService>();
-   var edit = Model.QueryValue("edit") != string.Empty;
+   var edit = Model.IsEditing;
 }
 
 @foreach (var entity in Model.Process.Entities) {
 
    Field[] fields;
-   Field bulkActionValueField = null;
+   Field? bulkActionValueField = null;
    if (Model.Part.BulkActions.Value && entity.TryGetField(Model.Part.BulkActionValueField.Text, out bulkActionValueField)) {
       fields = firstEntity.GetAllOutputFields().Where(f => !f.System && f.Alias != bulkActionValueField.Alias).ToArray();
    } else {
@@ -33,15 +33,15 @@
                      </th>
                   }
                   @foreach (var field in fields) {
-                     <th title="@field.Name" class="@(Model.Editable && edit && !field.IsCalculated ? "drag" : string.Empty)"
-                         draggable="@(Model.Editable && edit && !field.IsCalculated ? "true" : null)"
-                         tabindex="@(Model.Editable && edit && !field.IsCalculated ? "0" : null)"
-                         aria-label="@(Model.Editable && edit && !field.IsCalculated ? $"{field.Label}: drag or use Alt+Left/Right to reorder" : null)"
-                         data-action="@(Model.Editable && edit && !field.IsCalculated ? "dragstart->report-editor#dragStart dragover->report-editor#dragOver drop->report-editor#drop dragend->report-editor#dragEnd keydown->report-editor#moveKey" : null)" data-src="@field.Src" data-type="@field.Type">@field.Label</th>
+                     <th title="@field.Name" class="@(edit && !field.IsCalculated ? "drag" : string.Empty)"
+                         draggable="@(edit && !field.IsCalculated ? "true" : null)"
+                         tabindex="@(edit && !field.IsCalculated ? "0" : null)"
+                         aria-label="@(edit && !field.IsCalculated ? $"{field.Label}: drag or use Alt+Left/Right to reorder" : null)"
+                         data-action="@(edit && !field.IsCalculated ? "dragstart->report-editor#dragStart dragover->report-editor#dragOver drop->report-editor#drop dragend->report-editor#dragEnd keydown->report-editor#moveKey" : null)" data-src="@field.Src" data-type="@field.Type">@field.Label</th>
                   }
                </tr>
                @if (isSortable) {
-                  var expression = Context.Request.Query["sort"].ToString() ?? string.Empty;
+                  var expression = Context.Request.Query[ReportQuery.Sort].ToString() ?? string.Empty;
                   <tr class="tablesorter-ignoreRow">
                      @if (Model.Part.BulkActions.Value) {
                         <td class="sorter">&nbsp;</td>
@@ -53,7 +53,7 @@
                                  <a href="#" title="Sort Ascending by @field.Label" class="btn btn-sm sortable @(sortService.Sort(field.Src, expression) == Direction.Asc ? "btn-primary" : "btn-sort")" data-action="click->report#sort" data-report-direction-param="a">
                                     <span class="fas fa-chevron-up"></span>
                                  </a>
-                                 @if(Model.Editable && edit){
+                                 @if(edit){
                                     <label title="@field.Name @field.Type @field.Length" class="btn btn-sm btn-sort editor">
                                        <input type="checkbox" class="field-check" data-src="@field.Src" aria-label="Select @field.Label for editing" data-action="click->report-editor#toggle" />
                                     </label>
@@ -169,6 +169,8 @@
                               default:
                                  if (field.Raw) {
                                     @Html.Raw(row[field.Alias])
+                                 } else if (field.Type == "object" && row[field.Alias] is System.Collections.IList values) {
+                                    @System.Text.Json.JsonSerializer.Serialize(values)
                                  } else {
                                     @row[field.Alias]
                                  }

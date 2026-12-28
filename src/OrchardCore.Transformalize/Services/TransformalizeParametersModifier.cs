@@ -48,7 +48,7 @@ namespace TransformalizeModule.Services {
       private readonly INotifier _notifier;
       private readonly IHtmlLocalizer<TransferParameterModifier> H;
 
-      public ISerializer Serializer { get; set; }
+      public ISerializer? Serializer { get; set; }
 
       public TransformalizeParametersModifier(
          CombinedLogger<TransferParameterModifier> logger,
@@ -201,7 +201,7 @@ namespace TransformalizeModule.Services {
             fields = entity.Fields;
             validatorFields = entity.CalculatedFields;
 
-            CfgRow output;
+            CfgRow? output;
             _container.GetReaderAlternate = (input, rowFactory) => new ParameterRowReader(input, new DefaultRowReader(input, rowFactory));
             await using (var scope = await _container.CreateScopeAsync(process, _logger, null)) {
                await scope.Resolve<IProcessController>().ExecuteAsync(token);
@@ -226,7 +226,7 @@ namespace TransformalizeModule.Services {
 
             if (output != null) {
 
-               JintVisibility jintVisibility = null;
+               JintVisibility? jintVisibility = null;
 
                foreach (var parameter in facade.Parameters) {
                   var field = fields.First(f => f.Name == parameter.Name);

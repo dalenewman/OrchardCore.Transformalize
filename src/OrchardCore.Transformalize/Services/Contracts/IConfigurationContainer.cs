@@ -23,7 +23,7 @@ using OrchardCore.ContentManagement;
 namespace TransformalizeModule.Services.Contracts {
 
    public interface IConfigurationContainer {
-      ISerializer Serializer { get; set; }
+      ISerializer? Serializer { get; set; }
 
       Task<ILifetimeScope> CreateScopeAsync(string arrangement, ContentItem item, IDictionary<string, string> parameters, bool transformalizeParameters = true);
    }

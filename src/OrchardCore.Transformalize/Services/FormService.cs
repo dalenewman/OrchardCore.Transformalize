@@ -24,15 +24,15 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.CanAccess(contentItem);
       }
 
-      public Task<ContentItem> GetByIdOrAliasAsync(string idOrAlias) {
+      public Task<ContentItem?> GetByIdOrAliasAsync(string? idOrAlias) {
          return _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
-      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string,string> parameters = null) {
+      public async Task<Process> LoadForParametersAsync(ContentItem contentItem, IDictionary<string,string>? parameters = null) {
          return await _loadService.LoadForParametersAsync(contentItem, parameters);
       }
 
-      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string> parameters = null, string format = null) {
+      public async Task<Process> LoadForFormAsync(ContentItem contentItem, IDictionary<string, string>? parameters = null, string? format = null) {
          return await _loadService.LoadForFormAsync(contentItem, parameters, format);
       }
 
@@ -84,7 +84,7 @@ namespace TransformalizeModule.Services {
             return response;
          }
 
-         response.Part = response.ContentItem.As<TransformalizeFormPart>();
+         response.Part = response.ContentItem.Get<TransformalizeFormPart>(nameof(TransformalizeFormPart));
          if (response.Part == null) {
             SetupWrongTypeResponse(request, response);
             return response;

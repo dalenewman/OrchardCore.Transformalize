@@ -38,7 +38,7 @@ namespace TransformalizeModule.Services {
       private readonly CombinedLogger<LoadFormModifier> _logger;
       private readonly IContainer _container;
 
-      public ISerializer Serializer { get; set; }
+      public ISerializer? Serializer { get; set; }
 
       public LoadFormModifier(
          CombinedLogger<LoadFormModifier> logger,
@@ -124,7 +124,7 @@ namespace TransformalizeModule.Services {
          if (!modified.Errors().Any()) {
 
             // run the process which should get a single row (the form submission) into output
-            CfgRow output;
+            CfgRow? output;
             await using (var scope = await _container.CreateScopeAsync(modified, _logger, null)) {
                await scope.Resolve<IProcessController>().ExecuteAsync(token);
                output = modified.Entities[0].Rows.FirstOrDefault();
@@ -133,9 +133,9 @@ namespace TransformalizeModule.Services {
             if (output != null) {
                foreach (var parameter in process.Parameters) {
                   var field = modified.Entities[0].Fields.FirstOrDefault(f => f.Name == parameter.Name);
-                  // put the form submission value in the parameters
                   if(field != null) {
-                     parameters[parameter.Name] = output[field.Name].ToString();
+                     // Preserve the stored value's text conversion, including a null result.
+                     parameters[parameter.Name] = output[field.Name].ToString()!;
                   }
                }
             }

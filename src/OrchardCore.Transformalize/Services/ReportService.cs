@@ -4,6 +4,9 @@ using OrchardCore.Alias.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.Data;
 using OrchardCore.Title.Models;
+using System.Net;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Transformalize.Configuration;
@@ -55,7 +58,7 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.CanAccess(contentItem);
       }
 
-      public async Task<ContentItem> GetByIdOrAliasAsync(string idOrAlias) {
+      public async Task<ContentItem?> GetByIdOrAliasAsync(string? idOrAlias) {
          return await _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
@@ -63,7 +66,7 @@ namespace TransformalizeModule.Services {
          return await _loadService.LoadForStreamAsync(contentItem);
       }
 
-      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string format = null) {
+      public async Task<Process> LoadForReportAsync(ContentItem contentItem, string? format = null) {
          return await _loadService.LoadForReportAsync(contentItem, format);
       }
 
@@ -91,7 +94,7 @@ namespace TransformalizeModule.Services {
          return await _loadService.LoadForCalendarStreamAsync(contentItem);
       }
 
-      public async Task RunAsync(Process process, StreamWriter streamWriter, CancellationToken token = default) {
+      public async Task RunAsync(Process process, StreamWriter? streamWriter, CancellationToken token = default) {
          await _streamService.RunAsync(process, streamWriter, token);
       }
 
@@ -108,26 +111,31 @@ namespace TransformalizeModule.Services {
             if (_httpContextAccessor.HttpContext!.User.IsInRole("Administrator")) {
 
                var req = _httpContextAccessor.HttpContext.Request;
+               var browsePath = req.PathBase.Add(req.Path).ToString();
 
                if (TryConnection(out Connection connection)) {
 
-                  response.BreadCrumbs.Add(new BreadCrumb("Browse", req.Path));
+                  response.BreadCrumbs.Add(new BreadCrumb("Browse", browsePath));
 
-                  if (TryTable(out string schema, out string table)) {
-                     if (TryReturnUrl(out string returnUrl)) {
+                  if (connection.Provider is "elasticsearch" or "solr") {
+                     if (!await PrepareSearchReportAsync(request, response, connection)) {
+                        return response;
+                     }
+                  } else if (TryTable(out string schema, out string table)) {
+                     if (TryBrowseReturnUrl(out string returnUrl)) {
                         response.BreadCrumbs.Add(new BreadCrumb(connection.Name, returnUrl));
                      } else {
-                        response.BreadCrumbs.Add(new BreadCrumb(connection.Name, QueryHelpers.AddQueryString(req.Path, "c", connection.Name)));
+                        response.BreadCrumbs.Add(new BreadCrumb(connection.Name, QueryHelpers.AddQueryString(browsePath, ReportQuery.BrowseConnection, connection.Name)));
                      }
-                     await PrepareTableAsync(response, connection, schema, table);
+                     await PrepareTableAsync(response, connection, schema, table, fields: null);
                      response.Editable = true;
                   } else {
-                     PrepareTables(response, connection, $"{req.Path}{req.QueryString}");
+                     PrepareTables(response, connection, $"{browsePath}{req.QueryString}");
                   }
 
                } else {
-                  response.BreadCrumbs.Add(new BreadCrumb("Browse", req.Path));
-                  PrepareConnections(response, $"{req.Path}{req.QueryString}");
+                  response.BreadCrumbs.Add(new BreadCrumb("Browse", browsePath));
+                  PrepareConnections(response, $"{browsePath}{req.QueryString}");
                }
 
             } else {
@@ -143,7 +151,7 @@ namespace TransformalizeModule.Services {
                return response;
             }
 
-            response.Part = response.ContentItem.As<TransformalizeReportPart>();
+            response.Part = response.ContentItem.Get<TransformalizeReportPart>(nameof(TransformalizeReportPart));
             if (response.Part == null) {
                SetupWrongTypeResponse(request, response);
                return response;
@@ -154,32 +162,34 @@ namespace TransformalizeModule.Services {
          // allow authorized users to mess with existing reports, but not save their edits (yet)
          if (authorized && !response.BreadCrumbs.Any() && request.Mode.In("default", "stream")) {
             response.Editable = true;
-            var process = new Transformalize.ConfigurationFacade.Process(response.Part.Arrangement.Text);
+            var part = response.Part!;
+            var process = new Transformalize.ConfigurationFacade.Process(part.Arrangement.Text);
             ModifyProcess(process);
-            response.Part.Arrangement.Text = process.Serialize();
+            part.Arrangement.Text = process.Serialize();
          }
 
+         var contentItem = response.ContentItem ?? throw new InvalidOperationException("A report content item is required to load the arrangement.");
          switch (request.Mode) {
             case "chart":
-               response.Process = await LoadForChartAsync(response.ContentItem);
+               response.Process = await LoadForChartAsync(contentItem);
                break;
             case "calendar":
-               response.Process = await LoadForCalendarAsync(response.ContentItem);
+               response.Process = await LoadForCalendarAsync(contentItem);
                break;
             case "stream-calendar":
-               response.Process = await LoadForCalendarStreamAsync(response.ContentItem);
+               response.Process = await LoadForCalendarStreamAsync(contentItem);
                break;
             case "map":
-               response.Process = await LoadForMapAsync(response.ContentItem);
+               response.Process = await LoadForMapAsync(contentItem);
                break;
             case "stream-map":
-               response.Process = await LoadForMapStreamAsync(response.ContentItem);
+               response.Process = await LoadForMapStreamAsync(contentItem);
                break;
             case "stream":
-               response.Process = await LoadForStreamAsync(response.ContentItem);
+               response.Process = await LoadForStreamAsync(contentItem);
                break;
             default:
-               response.Process = await LoadForReportAsync(response.ContentItem, request.Format);
+               response.Process = await LoadForReportAsync(contentItem, request.Format);
                break;
          }
 
@@ -200,8 +210,8 @@ namespace TransformalizeModule.Services {
       private bool TryTable(out string schema, out string table) {
          schema = string.Empty;
          table = string.Empty;
-         if (_parameters.ContainsKey("t") && !string.IsNullOrWhiteSpace(_parameters["t"])) {
-            table = _parameters["t"].Trim();
+         if (_parameters.TryGetValue(ReportQuery.BrowseTable, out var selection) && !string.IsNullOrWhiteSpace(selection)) {
+            table = selection.Trim();
             if (table.Contains('.')) {
                // handle schema.table format
                var parts = table.Split('.');
@@ -217,10 +227,10 @@ namespace TransformalizeModule.Services {
 
       private bool TryConnection(out Connection connection) {
          connection = new Connection();
-         if (_parameters.ContainsKey("c")) {
-            if (_settings.Connections.ContainsKey(_parameters["c"])) {
-               connection = _settings.Connections[_parameters["c"]];
-            } else if (_parameters["c"] == Common.OrchardConnectionName) {
+         if (_parameters.TryGetValue(ReportQuery.BrowseConnection, out var name)) {
+            if (_settings.Connections.TryGetValue(name, out var configuredConnection)) {
+               connection = configuredConnection;
+            } else if (name == Common.OrchardConnectionName) {
                using (var cn = _dbConnectionAccessor.CreateConnection()) {
                   connection.ConnectionString = cn.ConnectionString;
                   connection.Name = Common.OrchardConnectionName;
@@ -265,6 +275,9 @@ namespace TransformalizeModule.Services {
 
       private void PrepareConnections(TransformalizeResponse<TransformalizeReportPart> response, string currentUrl) {
 
+         currentUrl = new Flurl.Url(currentUrl)
+            .RemoveQueryParams(ReportQuery.BrowseConnection, ReportQuery.BrowseTable, Common.ReturnUrlName, ReportQuery.BrowseSave);
+
          // Create Connections Browser
          response.ContentItem = new ContentItem();
          response.Part = new TransformalizeReportPart();
@@ -299,7 +312,7 @@ namespace TransformalizeModule.Services {
                },
                new Field {
                   Name = "Database",
-                  Label = "Database / File",
+                  Label = "Database, File, Index, or Core",
                   Type = "string",
                   Length = "128",
                   Sortable = "false"
@@ -311,16 +324,25 @@ namespace TransformalizeModule.Services {
 
          foreach (var c in _settings.Process.Connections.Where(c => c.Browse).OrderBy(c => c.Name)) {
 
-            var newUrl = QueryHelpers.AddQueryString(currentUrl, "c", c.Name);
+            var newUrl = QueryHelpers.AddQueryString(currentUrl, ReportQuery.BrowseConnection, c.Name);
 
-            var database = c.Provider == "sqlite" ? c.File : c.Database;
+            var target = c.Provider switch {
+               "sqlite" => c.File,
+               "elasticsearch" => c.Index,
+               "solr" => c.Core,
+               _ => c.Database
+            };
+            var name = HtmlEncoder.Default.Encode(c.Name);
+            if (CanBrowseTarget(c)) {
+               name = $"<a href=\"{HtmlEncoder.Default.Encode(newUrl)}\">{name}</a>";
+            }
             process.Entities[0].Rows.Add(new Transformalize.Impl.CfgRow(["Name", "Provider", "Database"]) {
                Map = new Dictionary<string, short> {
                         { "Name", 0 },
                         { "Provider", 1 },
                         { "Database", 2 }
                      },
-               Storage = [$"<a href=\"{newUrl}\">{c.Name}</a>", c.Provider, database]
+               Storage = [name, c.Provider, target]
             });
          }
 
@@ -334,7 +356,7 @@ namespace TransformalizeModule.Services {
       private static void AddOrchardConnection(string currentUrl, Process process) {
          if (!process.Connections.Exists(c => c.Name == Common.OrchardConnectionName)) {
 
-            var newUrl = QueryHelpers.AddQueryString(currentUrl, "c", Common.OrchardConnectionName);
+            var newUrl = QueryHelpers.AddQueryString(currentUrl, ReportQuery.BrowseConnection, Common.OrchardConnectionName);
 
             process.Entities[0].Rows.Add(new Transformalize.Impl.CfgRow(["Name", "Provider", "Database"]) {
                Map = new Dictionary<string, short> {
@@ -347,6 +369,54 @@ namespace TransformalizeModule.Services {
          }
       }
 
+      private static bool CanBrowseTarget(Connection connection) => connection.Provider switch {
+         "elasticsearch" => ElasticsearchIndexSchemaReader.IsConcreteIndex(connection.Index),
+         "solr" => connection.Core is { Length: > 0 } core && core is not ("." or "..") && Regex.IsMatch(core, @"\A[A-Za-z0-9_.-]+\z"),
+         _ => true
+      };
+
+      private async Task<bool> PrepareSearchReportAsync(TransformalizeRequest request,
+         TransformalizeResponse<TransformalizeReportPart> response, Connection connection) {
+         var solr = connection.Provider == "solr";
+         var target = solr ? connection.Core : connection.Index;
+         if (!connection.Browse || !CanBrowseTarget(connection) ||
+            (_parameters.TryGetValue(ReportQuery.BrowseTable, out var selection) && !string.IsNullOrEmpty(selection) && selection != target)) {
+            SetupNotFoundResponse(request, response);
+            return false;
+         }
+
+         Schema schema;
+         try {
+            var token = _httpContextAccessor.HttpContext!.RequestAborted;
+            schema = solr ? await _schemaService.GetSolrCoreSchemaAsync(connection, token)
+               : await _schemaService.GetElasticsearchIndexSchemaAsync(connection, token);
+         } catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound) {
+            SetupNotFoundResponse(request, response);
+            return false;
+         } catch (HttpRequestException ex) {
+            response.ContentItem = new ContentItem { DisplayText = connection.Name };
+            SetupCustomErrorResponse(request, response, ex.Message);
+            return false;
+         } catch (JsonException) {
+            response.ContentItem = new ContentItem { DisplayText = connection.Name };
+            SetupCustomErrorResponse(request, response, solr ? "Solr returned invalid core metadata." : "Elasticsearch returned invalid index metadata.");
+            return false;
+         }
+         if (schema.Entities.Count == 0) {
+            SetupNotFoundResponse(request, response);
+            return false;
+         }
+
+         var fields = schema.Entities[0].Fields;
+         if (solr) {
+            fields = fields.Where(field => !Transformalize.Constants.InvalidFieldNames.Contains(field.Name) &&
+               field.Name is not ("_root_" or "_nest_path_" or "_version_" or "_text_")).ToList();
+         }
+         await PrepareTableAsync(response, connection, string.Empty, target, fields);
+         response.Editable = true;
+         return true;
+      }
+
       private void PrepareTables(TransformalizeResponse<TransformalizeReportPart> response, Connection connection, string currentUrl) {
 
          response.ContentItem = new ContentItem();
@@ -357,7 +427,9 @@ namespace TransformalizeModule.Services {
          var originalName = connection.Name;
          process.Connections.First().Name = "input";
 
-         var modifiedUrl = new Flurl.Url(currentUrl).RemoveQueryParams("size", "sort", "page").ToString();
+         var tablesUrl = new Flurl.Url(currentUrl).RemoveQueryParams(ReportQuery.BrowseTable, Common.ReturnUrlName, ReportQuery.BrowseSave);
+         var returnUrl = Uri.EscapeDataString(tablesUrl.ToString());
+         var modifiedUrl = tablesUrl.RemoveQueryParams(ReportQuery.Size, ReportQuery.Sort, ReportQuery.Page).ToString();
 
          var separator = modifiedUrl.Contains('?') ? "&" : "?";
 
@@ -378,7 +450,7 @@ namespace TransformalizeModule.Services {
                      Type = "string",
                      Length= "128",
                      Raw = true,
-                     T = $"format(<a href=\"{modifiedUrl}{separator}t={{name}}&{Common.ReturnUrlName}={Uri.EscapeDataString(currentUrl)}\">{{name}}</a>)",
+                     T = $"format(<a href=\"{modifiedUrl}{separator}{ReportQuery.BrowseTable}={{name}}&{Common.ReturnUrlName}={returnUrl}\">{{name}}</a>)",
                      Parameter = "search"
                   },
                   new Field {
@@ -421,7 +493,7 @@ namespace TransformalizeModule.Services {
                   Type = "string",
                   Length= "128",
                   Raw = true,
-                  T = $"copy(table_schema,table_name).format(<a href=\"{modifiedUrl}{separator}t={{table_schema}}.{{table_name}}&{Common.ReturnUrlName}={Uri.EscapeDataString(currentUrl)}\">{{table_name}}</a>)",
+                  T = $"copy(table_schema,table_name).format(<a href=\"{modifiedUrl}{separator}{ReportQuery.BrowseTable}={{table_schema}}.{{table_name}}&{Common.ReturnUrlName}={returnUrl}\">{{table_name}}</a>)",
                   Parameter = "search"
                },
                new Field {
@@ -442,16 +514,24 @@ namespace TransformalizeModule.Services {
          response.ContentItem.Weld(new TitlePart { Title = "Tables or Views" });
       }
 
-      private async Task PrepareTableAsync(TransformalizeResponse<TransformalizeReportPart> response, Connection connection, string schema, string table) {
+      private async Task PrepareTableAsync(TransformalizeResponse<TransformalizeReportPart> response, Connection connection, string schema, string table, List<Field>? fields) {
 
          // Create a views arrangement for connection
          var process = new Process { Name = table, ReadOnly = true };
-         process.Connections.Add(connection);
+         if (fields != null && process.Output == connection.Name) {
+            process.Output = "report-output";
+         }
+         process.Connections.Add(fields == null ? connection : new Connection {
+            Name = connection.Name,
+            Core = connection.Provider == "solr" ? table : string.Empty,
+            Index = connection.Provider == "elasticsearch" ? table : string.Empty
+         });
 
          process.Entities.Add(new Entity {
             Name = table,
             Schema = schema,
-            Input = connection.Name
+            Input = connection.Name,
+            Fields = fields ?? []
          });
 
          process.Actions.Add(new Transformalize.Configuration.Action() {
@@ -460,10 +540,11 @@ namespace TransformalizeModule.Services {
 
          process.Load();
 
-         if (Requested("save", "true")) {
+         if (Requested(ReportQuery.BrowseSave, "true")) {
+            var httpContext = _httpContextAccessor.HttpContext ?? throw new InvalidOperationException("An active HTTP request is required to save and edit a report.");
 
             response.ContentItem = new ContentItem();
-            process = await ComposeArrangementAsync(response, process, table);
+            process = await ComposeArrangementAsync(response, process, table, fields == null);
 
             var contentItem = await _contentManager.NewAsync("TransformalizeReport");
             contentItem.Apply(new TitlePart { Title = table });
@@ -471,15 +552,22 @@ namespace TransformalizeModule.Services {
             await _contentManager.CreateAsync(contentItem);
 
             process.Name = contentItem.ContentItemId;
-            ClearConnectionDetails(process);
+            if (fields == null) {
+               ClearConnectionDetails(process);
+            }
             process.Connections.RemoveAt(1);
 
-            foreach (var field in process.Entities[0].Fields) {
+            var entity = process.Entities[0];
+            foreach (var field in entity.Fields) {
                field.Src = string.Empty;
                if(field.Input) {
                   field.Label = null;
-                  field.Sortable = null;
-                  field.SortField = null;
+                  if (fields == null || (field.Sortable == "true" && entity.Sortable != "false")) {
+                     field.Sortable = null;
+                  }
+                  if (fields == null || field.SortField == field.Name) {
+                     field.SortField = null;
+                  }
                   if (field.Alias != null && !field.Alias.EndsWith("Alias")) {
                      field.Alias = null;
                   }
@@ -507,11 +595,11 @@ namespace TransformalizeModule.Services {
             await _contentManager.UpdateAsync(contentItem);
 
             var editUrl = $"/Admin/Contents/ContentItems/{contentItem.ContentItemId}/Edit";
-            _httpContextAccessor.HttpContext.Response.Redirect(editUrl);
+            httpContext.Response.Redirect(editUrl);
 
          } else {
             response.ContentItem = new ContentItem();
-            process = await ComposeArrangementAsync(response, process, table);
+            await ComposeArrangementAsync(response, process, table, fields == null);
          }
       }
 
@@ -545,8 +633,6 @@ namespace TransformalizeModule.Services {
             return;
          }
 
-         var query = _httpContextAccessor.HttpContext!.Request.Query;
-
          if (process.Entities[0].Fields.Any()) {
             var shortened = Common.GetShortestUniqueVersions(process.Entities[0].Fields.Select(f => f.Name).ToArray());
             for (int i = 0; i < shortened.Length; i++) {
@@ -554,13 +640,19 @@ namespace TransformalizeModule.Services {
             }
          }
 
-         string[] ReadFields(string name) => query[name].ToString().Split('.', StringSplitOptions.RemoveEmptyEntries);
+         var edits = ReportEdits.Read(_httpContextAccessor.HttpContext!.Request.Query)?.Groups;
+         if (edits == null) {
+            return;
+         }
+
+         IEnumerable<string> ReadFields(string name) => (edits.GetValueOrDefault(name) ?? []).Where(src => !string.IsNullOrEmpty(src));
          var hidden = ReadFields("h").ToHashSet();
          IEnumerable<string> VisibleEdits(string name) => ReadFields(name).Where(src => !hidden.Contains(src));
 
          AddSearch(process, VisibleEdits("s"));
          AddSingleFacet(process, VisibleEdits("f1"));
          AddMultipleFacet(process, VisibleEdits("f2"));
+         AddRaw(process, VisibleEdits("r"));
          AddTimeAgo(process, VisibleEdits("ta"));
          AddEllipse(process, VisibleEdits("e"));
          Hide(process, hidden);
@@ -572,15 +664,21 @@ namespace TransformalizeModule.Services {
 
       }
 
-      public async Task<Process> ComposeArrangementAsync(TransformalizeResponse<TransformalizeReportPart> response, Process process, string table) {
+      public Task<Process> ComposeArrangementAsync(TransformalizeResponse<TransformalizeReportPart> response, Process process, string table) {
+         return ComposeArrangementAsync(response, process, table, discoverFields: true);
+      }
+
+      private async Task<Process> ComposeArrangementAsync(TransformalizeResponse<TransformalizeReportPart> response, Process process, string table, bool discoverFields) {
 
          response.ContentItem.Weld(new TitlePart { Title = table });
          response.Part = new TransformalizeReportPart();
          response.Part.Arrangement.Text = process.Serialize();
          response.ContentItem.Weld(response.Part);
 
-         process = await _schemaService.LoadForSchemaAsync(response.ContentItem, "xml");
-         process = await _schemaService.GetSchemaAsync(process);
+         if (discoverFields) {
+            process = await _schemaService.LoadForSchemaAsync(response.ContentItem!, "xml");
+            process = await _schemaService.GetSchemaAsync(process);
+         }
 
          var facade = new Transformalize.ConfigurationFacade.Process(process.Serialize());
          ModifyProcess(facade);
@@ -591,6 +689,13 @@ namespace TransformalizeModule.Services {
          process = new Process(xml);
 
          return process;
+      }
+
+      private static void AddRaw(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
+         var selected = sources.ToHashSet();
+         foreach (var field in process.Entities[0].Fields.Where(f => selected.Contains(f.Src))) {
+            field.Raw = "true";
+         }
       }
 
       private static void AddTimeAgo(Transformalize.ConfigurationFacade.Process process, IEnumerable<string> sources) {
@@ -653,7 +758,7 @@ namespace TransformalizeModule.Services {
                      T = $"copy({original.Alias}).ellipsis(20).format(<span title=\"{{{encoded.Name}}}\">{{{original.Name}}}</span>)",
                      Raw = "true",
                      Export = "false",
-                     SortField = original.Name,
+                     SortField = string.IsNullOrEmpty(original.SortField) ? original.Name : original.SortField,
                      Sortable = "true"
                   };
                   process.Entities[0].Fields.Insert(fieldIndex + 2, ellipsis);
@@ -719,15 +824,9 @@ namespace TransformalizeModule.Services {
          return xDocument.ToString();
       }
 
-      private bool TryReturnUrl(out string returnUrl) {
-         returnUrl = string.Empty;
-         var req = _httpContextAccessor.HttpContext.Request;
-
-         if (req.Query.ContainsKey(Common.ReturnUrlName) && !string.IsNullOrWhiteSpace(req.Query[Common.ReturnUrlName].ToString())) {
-            returnUrl = Uri.UnescapeDataString(req.Query[Common.ReturnUrlName].ToString());
-            return true;
-         }
-         return false;
+      private bool TryBrowseReturnUrl(out string returnUrl) {
+         returnUrl = _httpContextAccessor.HttpContext!.Request.Query[Common.ReturnUrlName].ToString();
+         return !string.IsNullOrWhiteSpace(returnUrl);
       }
 
    }

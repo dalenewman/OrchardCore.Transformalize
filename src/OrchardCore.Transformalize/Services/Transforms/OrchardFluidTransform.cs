@@ -14,18 +14,21 @@ using TransformalizeModule.Models;
 namespace TransformalizeModule.Services.Transforms {
    public class OrchardFluidTransform : BaseTransform {
 
-      private readonly Func<string, object> _convert;
-      private readonly IMemoryCache _memoryCache;
-      private readonly ISignal _signal;
-      private readonly FluidParser _parser;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly Func<string, object> _convert = null!;
+      private readonly IMemoryCache _memoryCache = null!;
+      private readonly ISignal _signal = null!;
+      private readonly FluidParser _parser = null!;
 
-      public OrchardFluidTransform(IContext context = null, IMemoryCache memoryCache = null, ISignal signal = null) : base(context, null) {
+      // The return type is taken from the field when this transform runs.
+      public OrchardFluidTransform(IContext? context = null, IMemoryCache? memoryCache = null, ISignal? signal = null) : base(context, null!) {
          if (IsMissingContext()) {
             return;
          }
 
-         _memoryCache = memoryCache;
-         _signal = signal;
+         // The container supplies these services for executable instances.
+         _memoryCache = memoryCache!;
+         _signal = signal!;
          _parser = new FluidParser();
 
          Returns = Context.Field.Type;
@@ -99,8 +102,6 @@ namespace TransformalizeModule.Services.Transforms {
 
          if (!_memoryCache.TryGetValue(key, out CachedFluidTransform? transform) || transform == null) {
 
-            transform = new CachedFluidTransform();
-
             var fileBasedTemplate = Context.Process.Templates.FirstOrDefault(t => t.Name == Context.Operation.Template);
 
             if (fileBasedTemplate != null) {
@@ -109,9 +110,10 @@ namespace TransformalizeModule.Services.Transforms {
 
             var input = MultipleInput();
             var matches = Context.Entity.GetFieldMatches(Context.Operation.Template);
-            transform.Input = input.Union(matches).ToArray();
+            var fields = input.Union(matches).ToArray();
 
-            if (_parser.TryParse(Context.Operation.Template, out transform.Template)) {
+            if (_parser.TryParse(Context.Operation.Template, out var template)) {
+               transform = new CachedFluidTransform { Input = fields, Template = template };
 
                // any changes to content item will invalidate cache
                _memoryCache.Set(key, transform, _signal.GetToken(Common.GetCacheKey(Context.Process.Id)));

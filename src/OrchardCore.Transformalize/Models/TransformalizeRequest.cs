@@ -2,13 +2,13 @@
 
 namespace TransformalizeModule.Models {
    public class TransformalizeRequest {
-      private string _format = null;
+      private string? _format;
 
       public string Mode { get; set; } = "default";
-      public string ContentItemId { get; set; } = string.Empty;
+      public string? ContentItemId { get; set; } = string.Empty;
       public bool Secure { get; set; } = true;
       public bool ValidateParameters { get; set; } = true;
-      public string Format {
+      public string? Format {
          get { return _format; }
          set {
             _format = value;
@@ -20,9 +20,9 @@ namespace TransformalizeModule.Models {
          }
       }
       public string ContentType { get; private set; } = "text/html";
-      public Dictionary<string, string> InternalParameters { get; set; } = null;
+      public Dictionary<string, string>? InternalParameters { get; set; }
 
-      public TransformalizeRequest(string contentItemId) {
+      public TransformalizeRequest(string? contentItemId) {
          ContentItemId = contentItemId;
       }
    }

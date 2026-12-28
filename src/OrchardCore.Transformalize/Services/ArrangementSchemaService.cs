@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Transformalize.Configuration;
 using Transformalize.Contracts;
 using Autofac;
+using Cfg.Net.Ext;
+using Elastic.Transport;
 using IContainer = TransformalizeModule.Services.Contracts.IContainer;
 
 namespace TransformalizeModule.Services {
@@ -78,6 +80,31 @@ namespace TransformalizeModule.Services {
          }
 
          return process;
+      }
+
+      public async Task<Schema> GetElasticsearchIndexSchemaAsync(Connection connection, CancellationToken token) {
+         var process = new Process { Name = "Index Schema", ReadOnly = true };
+         process.Connections.Add(connection.Clone());
+         process.Load();
+
+         await using var scope = await _container.CreateScopeAsync(process, _logger, null);
+         var input = process.Connections.First(c => c.Name == connection.Name);
+         var reader = new ElasticsearchIndexSchemaReader(input, scope.ResolveNamed<ITransport>(input.Key));
+         return await reader.ReadAsync(token);
+      }
+
+      public async Task<Schema> GetSolrCoreSchemaAsync(Connection connection, CancellationToken token) {
+         var process = new Process { Name = "Core Schema", ReadOnly = true };
+         if (connection.Name == process.Output) {
+            process.Output = "schema-output";
+         }
+         process.Connections.Add(connection.Clone());
+         process.Load();
+
+         await using var scope = await _container.CreateScopeAsync(process, _logger, null);
+         var input = process.Connections.First(c => c.Name == connection.Name);
+         var reader = scope.ResolveNamed<ISchemaReader>(input.Key);
+         return await reader.ReadAsync(new Entity { Name = input.Core, Input = input.Name }, token);
       }
    }
 }

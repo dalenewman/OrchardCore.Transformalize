@@ -48,9 +48,7 @@ namespace TransformalizeModule.Services.Modifiers {
 
             if (parameterNode.TryAttribute(ParameterNameAttribute, out var nameAttribute)) {
 
-               if (nameAttribute.Value != null) {
-
-                  var name = nameAttribute.Value.ToString();
+               if (nameAttribute.Value?.ToString() is { } name) {
                   if (parameters.ContainsKey(name)) {
 
                      // respect the input attribute, if input is false, don't let it come in

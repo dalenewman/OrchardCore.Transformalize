@@ -47,6 +47,7 @@ using Transformalize.Providers.PostgreSql;
 using Transformalize.Providers.PostgreSql.Autofac;
 using Transformalize.Providers.Sqlite.Autofac;
 using Transformalize.Providers.SQLite;
+using Transformalize.Providers.Solr.Autofac;
 using Transformalize.Providers.SqlServer;
 using Transformalize.Providers.SqlServer.Autofac;
 using Transformalize.Providers.File.Autofac;
@@ -88,8 +89,8 @@ namespace TransformalizeModule.Services {
       private readonly ILocalClock _localClock;
       private readonly IFileService _fileService;
 
-      public Func<InputContext, IRowFactory, IRead> GetReaderAlternate { get; set; }
-      public Func<IRead, InputContext, IRowFactory, IRead> GetReaderDecorator { get; set; }
+      public Func<InputContext, IRowFactory, IRead>? GetReaderAlternate { get; set; }
+      public Func<IRead, InputContext, IRowFactory, IRead>? GetReaderDecorator { get; set; }
 
       public OrchardContainer(
          IHttpContextAccessor httpContext,
@@ -113,7 +114,7 @@ namespace TransformalizeModule.Services {
          _fileService = fileService;
       }
 
-      public async Task<ILifetimeScope> CreateScopeAsync(Process process, IPipelineLogger logger, StreamWriter streamWriter) {
+      public async Task<ILifetimeScope> CreateScopeAsync(Process process, IPipelineLogger logger, StreamWriter? streamWriter) {
 
          if (_httpContext.HttpContext != null && !_httpContext.HttpContext.Items.ContainsKey("TransformalizeUser")) {
             var username = _httpContext.HttpContext.User?.Identity?.Name ?? "Anonymous";
@@ -190,7 +191,7 @@ namespace TransformalizeModule.Services {
 
          // search engines
          if (providers.Contains("elasticsearch")) { builder.RegisterModule(new ElasticsearchModule()); }
-         // solr
+         if (providers.Contains("solr")) { builder.RegisterModule(new SolrModule()); }
          // lucene
 
          // importing, exporting

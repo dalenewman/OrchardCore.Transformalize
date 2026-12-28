@@ -30,7 +30,7 @@ public class ChartService : IChartService {
       var request = new TransformalizeRequest(contentItemId) { Mode = "chart" };
       var chart = await _reportService.Validate(request);
 
-      var aliasPart = chart.ContentItem.As<AliasPart>();
+      var aliasPart = chart.ContentItem.Get<AliasPart>(nameof(AliasPart));
 
       if (chart.Fails()) {
          return new ChartViewModel {
@@ -48,10 +48,11 @@ public class ChartService : IChartService {
          };
       }
 
-      var idOrAlias = aliasPart?.Alias ?? chart.ContentItem.ContentItemId;
+      var contentItem = chart.ContentItem!;
+      var idOrAlias = aliasPart?.Alias ?? contentItem.ContentItemId;
 
       return new ChartViewModel {
-         ReportViewModel = new ReportViewModel(chart.Process, chart.ContentItem, _hca.HttpContext!.Request.Query, idOrAlias) {
+         ReportViewModel = new ReportViewModel(chart.Process, contentItem, _hca.HttpContext!.Request.Query, idOrAlias) {
             Settings = _settings.Settings,
             IdOrAlias = idOrAlias,
             EnableInlineParameters = false,

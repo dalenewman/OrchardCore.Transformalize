@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using Cfg.Net.Contracts;
 using Cfg.Net.Parsers;
+using TransformalizeModule.Models;
 
 namespace TransformalizeModule.Services.Modifiers {
 
@@ -60,6 +62,12 @@ namespace TransformalizeModule.Services.Modifiers {
                      }
                   }
                }
+            }
+         }
+
+         foreach (var parameter in parameterSet.Collection.SubNodes) {
+            if (parameter.TryAttribute("name", out var name) && name.Value.ToString() is { } nameText && ReportQuery.IsReserved(nameText)) {
+               logger.Error($"Report parameter '{name.Value}' uses the reserved 't-' prefix. Use a different report parameter name.");
             }
          }
       }

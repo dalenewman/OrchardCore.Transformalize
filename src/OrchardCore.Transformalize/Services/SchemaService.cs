@@ -25,16 +25,24 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.CanAccess(contentItem);
       }
 
-      public Task<ContentItem> GetByIdOrAliasAsync(string idOrAlias) {
+      public Task<ContentItem?> GetByIdOrAliasAsync(string? idOrAlias) {
          return _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
-      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string format) {
+      public async Task<Process> LoadForSchemaAsync(ContentItem contentItem, string? format) {
          return await _loadService.LoadForSchemaAsync(contentItem, format);
       }
 
       public async Task<Process> GetSchemaAsync(Process process) {
          return await _schemaService.GetSchemaAsync(process);
+      }
+
+      public Task<Schema> GetElasticsearchIndexSchemaAsync(Connection connection, CancellationToken token) {
+         return _schemaService.GetElasticsearchIndexSchemaAsync(connection, token);
+      }
+
+      public Task<Schema> GetSolrCoreSchemaAsync(Connection connection, CancellationToken token) {
+         return _schemaService.GetSolrCoreSchemaAsync(connection, token);
       }
 
       public async Task<TransformalizeResponse<ContentPart>> Validate(TransformalizeRequest request) {

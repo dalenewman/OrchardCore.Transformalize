@@ -49,12 +49,12 @@ namespace TransformalizeModule.Controllers {
          );
 
          if (form.Fails()) {
-            return form.ActionResult;
+            return form.ActionResult!;
          }
 
          this.SetFormInteractivity(Interactivity(form, contentItemId));
 
-         if (Request.Method == "POST" && _httpContext.HttpContext.Request.HasFormContentType) {
+         if (Request.Method == "POST" && (_httpContext.HttpContext ?? HttpContext).Request.HasFormContentType) {
 
             if (!form.Process.Parameters.All(p => p.Valid)) {
                await _notifier.ErrorAsync(H["The form did not pass validation.  Please correct it and re-submit."]);
@@ -92,7 +92,8 @@ namespace TransformalizeModule.Controllers {
                await _formService.RunAsync(form.Process, HttpContext.RequestAborted);
                await _notifier.InformationAsync(insert ? H["{0} inserted", form.Process.Name] : H["{0} updated", form.Process.Name]);
                if (Request.Form["modal"] == "1") {
-                  var formUrl = Url.Action("Index", "Form", new { Area = Common.ModuleName, ContentItemId = contentItemId, modal = 1, close = 1 });
+                  var formUrl = Url.Action("Index", "Form", new { Area = Common.ModuleName, ContentItemId = contentItemId, modal = 1, close = 1 })
+                     ?? throw new InvalidOperationException("The modal form route is unavailable.");
                   return Redirect(formUrl);
                } else if (Request.Form[Common.ReturnUrlName] != StringValues.Empty) {
                   return Redirect(Request.Form[Common.ReturnUrlName].ToString());
@@ -122,7 +123,7 @@ namespace TransformalizeModule.Controllers {
          );
 
          if (form.Fails()) {
-            return this.FormFailure(form.Process, form.ActionResult);
+            return this.FormFailure(form.Process, form.ActionResult!);
          }
 
          return this.FormFragment(Interactivity(form, contentItemId));
@@ -138,7 +139,7 @@ namespace TransformalizeModule.Controllers {
          var report = await _formService.ValidateForm(request);
 
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
 
          await _formService.RunAsync(report.Process, HttpContext.RequestAborted);

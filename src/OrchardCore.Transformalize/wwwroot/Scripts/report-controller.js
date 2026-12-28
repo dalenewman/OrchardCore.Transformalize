@@ -21,7 +21,7 @@
 
       prepare(event) {
          if (event.target !== this.formTarget || this.formTarget.method.toLowerCase() !== 'get') return;
-         if (event.submitter === this.searchTarget) this.field('page').value = this.firstPage;
+         if (event.submitter === this.searchTarget) this.field('t-page').value = this.firstPage;
          // Maps, charts and calendars share the controls but render a full page.
          if (!this.formTarget.hasAttribute('hx-get')) {
             event.preventDefault();
@@ -34,8 +34,8 @@
       }
 
       search(name) {
-         this.field('page').value = this.firstPage;
-         if (name) this.field('last').value = name;
+         this.field('t-page').value = this.firstPage;
+         if (name) this.field('t-last').value = name;
          this.formTarget.requestSubmit();
       }
 
@@ -49,13 +49,13 @@
          const input = event.target;
          if (!input.matches('select, .field-search, .form-control.date')) return;
          if (input.matches('select')) { this.selectChanged(input); return; }
-         this.field('page').value = this.firstPage;
+         this.field('t-page').value = this.firstPage;
          if (input.matches('select, .form-control.date')) this.search(input.name);
       }
 
       selectChanged(select) {
          if (this.clearing) return;
-         this.field('page').value = this.firstPage;
+         this.field('t-page').value = this.firstPage;
          if (!select.multiple || select.selectedOptions.length === 0) this.search(select.name);
       }
 
@@ -66,21 +66,21 @@
          this.widgets.clear();
          this.formTarget.querySelectorAll('.field-search, .form-control.date').forEach(input => { input.value = ''; });
          this.clearing = false;
-         this.field('last').value = '';
+         this.field('t-last').value = '';
          this.search();
       }
 
       paginate(event) {
          if (this.modifiedClick(event)) return;
          event.preventDefault();
-         this.field('page').value = event.params.page;
+         this.field('t-page').value = event.params.page;
          this.formTarget.requestSubmit();
       }
 
       resize(event) {
          if (this.modifiedClick(event)) return;
          event.preventDefault();
-         this.field('size').value = event.params.size;
+         this.field('t-size').value = event.params.size;
          this.search();
       }
 
@@ -104,7 +104,7 @@
             const active = cell.querySelector('.sortable.btn-primary');
             if (active) expression.push(cell.dataset.src + active.dataset.reportDirectionParam);
          });
-         this.field('sort').value = expression.join('.');
+         this.field('t-sort').value = expression.join('.');
          this.search();
       }
 
@@ -123,14 +123,14 @@
             const values = parameters.getAll(name).map(value => typeof value === 'string' ? value.trim() : value);
             const kept = values.filter(value => value !== '' && value !== '*');
             parameters.delete(name);
-            if (name === 'size') {
+            if (name === 't-size') {
                const size = Number(kept[0]);
                const sizes = this.pageSizesValue;
                const normalized = sizes.includes(size) ? size : size > Math.max(...sizes) ? Math.max(...sizes) : this.defaultSizeValue;
                if (sizes.length && normalized !== this.defaultSizeValue) parameters.append(name, String(normalized));
                continue;
             }
-            if (name === 'page' && kept[0] === '1') continue;
+            if (name === 't-page' && kept[0] === '1') continue;
             kept.forEach(value => parameters.append(name, value));
          }
          // Rebuild request data, rather than disabling live controls to clean up a URL.
@@ -139,13 +139,13 @@
 
       navigate(parameters) {
          const url = new URL(this.formTarget.action, window.location.href);
-         url.search = new URLSearchParams(parameters).toString();
+         url.search = new URLSearchParams(parameters).toString().replaceAll('%7E', '~');
          window.location.assign(url.href);
       }
 
       chartFilter(event) {
          const parameters = this.parameters();
-         parameters.delete('page');
+         parameters.delete('t-page');
          if (event.detail.value === '*') parameters.delete(event.detail.name);
          else parameters.set(event.detail.name, event.detail.value);
          this.navigate(parameters);
@@ -154,7 +154,7 @@
       chartType(event) {
          if (this.modifiedClick(event)) return;
          event.preventDefault();
-         this.field('chart-type').value = event.params.type;
+         this.field('t-chart-type').value = event.params.type;
          this.search();
       }
 
@@ -174,7 +174,7 @@
          if (this.modifiedClick(event)) return;
          event.preventDefault();
          const url = new URL(event.params?.url || event.currentTarget.href, window.location.href);
-         url.searchParams.set('random', Math.random());
+         url.searchParams.set('t-random', Math.random());
          window.location.assign(url.href);
       }
 
@@ -183,7 +183,7 @@
       }
 
       restoreFocus() {
-         const name = this.field('last').value;
+         const name = this.field('t-last').value;
          const input = [...this.formTarget.elements].find(element => element.name === name && element.matches('input, select, textarea'));
          if (!name || !input) return;
          const trigger = input.closest?.('[data-controller~="report-filter"]')?.querySelector('[data-report-filter-target="trigger"]');

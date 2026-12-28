@@ -37,11 +37,13 @@ namespace TransformalizeModule.Services {
          return _original.Enclose(name);
       }
 
-      public IDbConnection GetConnection(string appName = null) {
-         return new StackExchange.Profiling.Data.ProfiledDbConnection(_original.GetConnection(appName) as DbConnection, StackExchange.Profiling.MiniProfiler.Current);
+      public IDbConnection GetConnection(string? appName = null) {
+         var connection = _original.GetConnection(appName) as DbConnection;
+         ArgumentNullException.ThrowIfNull(connection);
+         return new StackExchange.Profiling.Data.ProfiledDbConnection(connection, StackExchange.Profiling.MiniProfiler.Current);
       }
 
-      public string GetConnectionString(string appName = null) {
+      public string GetConnectionString(string? appName = null) {
          return _original.GetConnectionString(appName);
       }
 

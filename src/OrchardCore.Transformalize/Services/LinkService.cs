@@ -14,34 +14,35 @@ namespace TransformalizeModule.Services {
          _contextAccessor = contextAccessor;
       }
 
-      public HtmlString Create(string contentItemId, string actionUrl, bool everything, ReportPaging? paging = null) {
+      public HtmlString Create(string contentItemId, string? actionUrl, bool everything, ReportPaging? paging = null) {
 
-         var url = RemoveNoiseFromUrl(_contextAccessor.HttpContext.Request.GetDisplayUrl());
+         var request = _contextAccessor.HttpContext?.Request ?? throw new InvalidOperationException("An active HTTP request is required to create report links.");
+         var url = RemoveNoiseFromUrl(request.GetDisplayUrl());
          url.Path = actionUrl;
 
          if (paging != null) {
-            var size = paging.SizeParameter(_contextAccessor.HttpContext.Request.Query["size"].ToString());
-            if (size.Length == 0) url.RemoveQueryParam("size");
-            else url.SetQueryParam("size", size);
+            var size = paging.SizeParameter(request.Query[ReportQuery.Size].ToString());
+            if (size.Length == 0) url.RemoveQueryParam(ReportQuery.Size);
+            else url.SetQueryParam(ReportQuery.Size, size);
          }
 
          if (everything) {
-            url.SetQueryParam("page", 0);
+            url.SetQueryParam(ReportQuery.Page, 0);
          } else {
-            if (_contextAccessor.HttpContext.Request.Query.ContainsKey("size")) {
-               var qSize = _contextAccessor.HttpContext.Request.Query["size"].ToString() ?? string.Empty;
+            if (request.Query.ContainsKey(ReportQuery.Size)) {
+               var qSize = request.Query[ReportQuery.Size].ToString() ?? string.Empty;
                if (!int.TryParse(qSize, out _)) {
-                  url.RemoveQueryParam("size");
+                  url.RemoveQueryParam(ReportQuery.Size);
                }
             }
-            if (_contextAccessor.HttpContext.Request.Query.ContainsKey("page")) {
-               var qPage = _contextAccessor.HttpContext.Request.Query["page"].ToString() ?? string.Empty;
+            if (request.Query.ContainsKey(ReportQuery.Page)) {
+               var qPage = request.Query[ReportQuery.Page].ToString() ?? string.Empty;
                if (int.TryParse(qPage, out int page)) {
                   if(page <= 1) {
-                     url.RemoveQueryParam("page");
+                     url.RemoveQueryParam(ReportQuery.Page);
                   }
                } else {
-                  url.RemoveQueryParam("page");
+                  url.RemoveQueryParam(ReportQuery.Page);
                }
             }
          }

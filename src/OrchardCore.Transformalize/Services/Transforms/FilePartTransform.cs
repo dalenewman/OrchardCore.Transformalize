@@ -9,13 +9,14 @@ using TransformalizeModule.Services.Contracts;
 namespace TransformalizeModule.Services.Transforms {
    public class FilePartTransform : StringTransform {
 
-      private readonly IFileService _fileService;
-      private readonly Transformalize.Configuration.Field _input;
-      private readonly Func<string, IFileService, string> _transform;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly IFileService _fileService = null!;
+      private readonly Transformalize.Configuration.Field _input = null!;
+      private readonly Func<string, IFileService, string> _transform = null!;
 
       public FilePartTransform(
-         IContext context = null,
-         IFileService fileService = null
+         IContext? context = null,
+         IFileService? fileService = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {
@@ -40,6 +41,7 @@ namespace TransformalizeModule.Services.Transforms {
 
          _input = SingleInput();
 
+         // Both properties require the supplied ID to resolve to a file part.
          switch (Context.Operation.Property.ToLower()) {
             case "filepath":
             case "path":
@@ -52,7 +54,7 @@ namespace TransformalizeModule.Services.Transforms {
                      return string.Empty;
                   }
                   var file = svc.GetFilePart(val).Result;
-                  return file.FullPath.Text;
+                  return file!.FullPath.Text;
                };
                break;
             case "originalname":
@@ -66,7 +68,7 @@ namespace TransformalizeModule.Services.Transforms {
                      return string.Empty;
                   }
                   var file = svc.GetFilePart(val).Result;
-                  return file.OriginalName.Text;
+                  return file!.OriginalName.Text;
                };
                break;
             default:

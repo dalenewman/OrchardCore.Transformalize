@@ -20,7 +20,7 @@ namespace TransformalizeModule.Handlers {
                      metadata.DisplayRouteValues.Remove("Action");
                      metadata.DisplayRouteValues.Add("Action", "Index");
                      metadata.DisplayRouteValues.Remove("ContentItemId");
-                     metadata.DisplayRouteValues.Add("ContentItemId", context.ContentItem.As<AliasPart>().Alias);
+                     metadata.DisplayRouteValues.Add("ContentItemId", context.ContentItem.Get<AliasPart>(nameof(AliasPart)).Alias);
                   }
                   return Task.CompletedTask;
                });
@@ -34,7 +34,7 @@ namespace TransformalizeModule.Handlers {
                      metadata.DisplayRouteValues.Remove("Action");
                      metadata.DisplayRouteValues.Add("Action", "Review");
                      metadata.DisplayRouteValues.Remove("ContentItemId");
-                     metadata.DisplayRouteValues.Add("ContentItemId", context.ContentItem.As<AliasPart>().Alias);
+                     metadata.DisplayRouteValues.Add("ContentItemId", context.ContentItem.Get<AliasPart>(nameof(AliasPart)).Alias);
                   }
                   return Task.CompletedTask;
                });
@@ -48,7 +48,7 @@ namespace TransformalizeModule.Handlers {
                      metadata.DisplayRouteValues.Remove("Action");
                      metadata.DisplayRouteValues.Add("Action", "Index");
                      metadata.DisplayRouteValues.Remove("ContentItemId");
-                     metadata.DisplayRouteValues.Add("ContentItemId", context.ContentItem.As<AliasPart>().Alias);
+                     metadata.DisplayRouteValues.Add("ContentItemId", context.ContentItem.Get<AliasPart>(nameof(AliasPart)).Alias);
                   }
                   return Task.CompletedTask;
                });

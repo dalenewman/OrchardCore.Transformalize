@@ -33,18 +33,21 @@ namespace TransformalizeModule.Services.Transforms {
 
    public class OrchardRazorTransform : BaseTransform {
 
-      private readonly Func<string, object> _convert;
-      private readonly IMemoryCache _memoryCache;
-      private readonly ISignal _signal;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly Func<string, object> _convert = null!;
+      private readonly IMemoryCache _memoryCache = null!;
+      private readonly ISignal _signal = null!;
 
-      public OrchardRazorTransform(IContext context = null, IMemoryCache memoryCache = null, ISignal signal = null) : base(context, null) {
+      // The return type is taken from the field when this transform runs.
+      public OrchardRazorTransform(IContext? context = null, IMemoryCache? memoryCache = null, ISignal? signal = null) : base(context, null!) {
 
          if (IsMissingContext()) {
             return;
          }
 
-         _memoryCache = memoryCache;
-         _signal = signal;
+         // The container supplies these services for executable instances.
+         _memoryCache = memoryCache!;
+         _signal = signal!;
 
          Returns = Context.Field.Type;
 
@@ -109,8 +112,6 @@ namespace TransformalizeModule.Services.Transforms {
 
          if (!_memoryCache.TryGetValue(key, out CachedRazorTransform? transform) || transform == null) {
 
-            transform = new CachedRazorTransform();
-
             var fileBasedTemplate = Context.Process.Templates.FirstOrDefault(t => t.Name == Context.Operation.Template);
 
             if (fileBasedTemplate != null) {
@@ -119,14 +120,15 @@ namespace TransformalizeModule.Services.Transforms {
 
             var input = MultipleInput();
             var matches = Context.Entity.GetFieldMatches(Context.Operation.Template);
-            transform.Input = input.Union(matches).ToArray();
+            var fields = input.Union(matches).ToArray();
 
             var engine = new RazorEngine();
 
             try {
-               transform.Template = engine.Compile(Context.Operation.Template, builder => {
+               var template = engine.Compile(Context.Operation.Template, builder => {
                   builder.AddUsing("System");
                });
+               transform = new CachedRazorTransform { Input = fields, Template = template };
 
                // any changes to content item will invalidate cache
                _memoryCache.Set(key, transform, _signal.GetToken(Common.GetCacheKey(Context.Process.Id)));

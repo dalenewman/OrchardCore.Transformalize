@@ -26,7 +26,7 @@ namespace TransformalizeModule.Drivers {
       }
 
       // Here's the EditAsync override to display editor for our site settings on the Dashboard.
-      public override async Task<IDisplayResult> EditAsync(ISite model, TransformalizeSettings settings, BuildEditorContext context) {
+      public override async Task<IDisplayResult?> EditAsync(ISite model, TransformalizeSettings settings, BuildEditorContext context) {
 
          if (!await IsAuthorizedToManageTransformalizeSettingsAsync()) {
             return null;
@@ -52,7 +52,7 @@ namespace TransformalizeModule.Drivers {
 
       }
 
-      public override async Task<IDisplayResult> UpdateAsync(ISite model, TransformalizeSettings settings, UpdateEditorContext context) {
+      public override async Task<IDisplayResult?> UpdateAsync(ISite model, TransformalizeSettings settings, UpdateEditorContext context) {
 
          if (context.GroupId == Common.SettingsGroupId) {
 

@@ -7,6 +7,7 @@ using StackExchange.Profiling;
 using TransformalizeModule.Ext;
 using OrchardCore.Data;
 using YesSql;
+using Cfg.Net.Ext;
 
 namespace TransformalizeModule.Services {
 
@@ -53,7 +54,7 @@ namespace TransformalizeModule.Services {
          using (MiniProfiler.Current.Step("Common Settings Setup")) {
 
             var result = siteService.GetSiteSettingsAsync().Result;
-            Settings = result.As<TransformalizeSettings>();
+            Settings = result.GetOrCreate<TransformalizeSettings>();
 
             if (Settings.CommonArrangement == string.Empty) {
                Process = new Process();
@@ -197,10 +198,17 @@ namespace TransformalizeModule.Services {
          for (int i = 0; i < process.Connections.Count; i++) {
             var connection = process.Connections[i];
             if(connection.Provider == Transformalize.Constants.DefaultSetting) {
-               if (Connections.ContainsKey(connection.Name)) {
+               if (Connections.TryGetValue(connection.Name, out var commonConnection)) {
                   var key = connection.Key;
                   var table = connection.Table;
-                  process.Connections[i] = Connections[connection.Name];
+                  if (commonConnection.Provider == "elasticsearch" && !string.IsNullOrEmpty(connection.Index)) {
+                     commonConnection = commonConnection.Clone();
+                     commonConnection.Index = connection.Index;
+                  } else if (commonConnection.Provider == "solr" && !string.IsNullOrEmpty(connection.Core)) {
+                     commonConnection = commonConnection.Clone();
+                     commonConnection.Core = connection.Core;
+                  }
+                  process.Connections[i] = commonConnection;
                   process.Connections[i].Key = key;
                   process.Connections[i].Table = table;
                } else if (connection.Name == Common.OrchardConnectionName){
@@ -287,9 +295,16 @@ namespace TransformalizeModule.Services {
          for (int i = 0; i < process.Connections.Count; i++) {
             var connection = process.Connections[i];
             if(connection.Provider == null) {
-               if (ConnectionsFacade.ContainsKey(connection.Name)) {
+               if (ConnectionsFacade.TryGetValue(connection.Name, out var commonConnection)) {
                   var table = connection.Table;
-                  process.Connections[i] = ConnectionsFacade[connection.Name];
+                  if (commonConnection.Provider == "elasticsearch" && !string.IsNullOrEmpty(connection.Index)) {
+                     commonConnection = commonConnection.Clone();
+                     commonConnection.Index = connection.Index;
+                  } else if (commonConnection.Provider == "solr" && !string.IsNullOrEmpty(connection.Core)) {
+                     commonConnection = commonConnection.Clone();
+                     commonConnection.Core = connection.Core;
+                  }
+                  process.Connections[i] = commonConnection;
                   process.Connections[i].Table = table;
                } else if(connection.Name == Common.OrchardConnectionName) {
                   using(var cn = _dbConnectionAccessor.CreateConnection()) {

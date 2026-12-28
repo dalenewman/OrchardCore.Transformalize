@@ -24,11 +24,11 @@ namespace TransformalizeModule.Services {
          return await _arrangementService.CanAccess(contentItem);
       }
 
-      public async Task<ContentItem> GetByIdOrAliasAsync(string idOrAlias) {
+      public async Task<ContentItem?> GetByIdOrAliasAsync(string? idOrAlias) {
          return await _arrangementService.GetByIdOrAliasAsync(idOrAlias);
       }
 
-      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string,string> parameters = null, string format = null) {
+      public async Task<Process> LoadForTaskAsync(ContentItem contentItem, IDictionary<string,string>? parameters = null, string? format = null) {
          return await _loadService.LoadForTaskAsync(contentItem, parameters, format);
       }
 
@@ -53,7 +53,7 @@ namespace TransformalizeModule.Services {
             return response;
          }
 
-         response.Part = response.ContentItem.As<TransformalizeTaskPart>();
+         response.Part = response.ContentItem.Get<TransformalizeTaskPart>(nameof(TransformalizeTaskPart));
          if (response.Part == null) {
             SetupWrongTypeResponse(request, response);
             return response;

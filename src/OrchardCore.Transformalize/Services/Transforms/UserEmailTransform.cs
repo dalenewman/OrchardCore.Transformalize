@@ -11,9 +11,9 @@ namespace TransformalizeModule.Services.Transforms {
       private readonly string _userEmail = string.Empty;
 
       public UserEmailTransform(
-         IHttpContextAccessor httpContext = null,
-         IUserService userService = null,
-         IContext context = null
+         IHttpContextAccessor? httpContext = null,
+         IUserService? userService = null,
+         IContext? context = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {
@@ -28,13 +28,13 @@ namespace TransformalizeModule.Services.Transforms {
             Run = false;
             Context.Error($"{nameof(UserEmailTransform)} requires an instance of IHttpContextAccessor");
          } else {
-            User user;
+            User? user;
             if (httpContext.HttpContext != null && httpContext.HttpContext.Items.ContainsKey("TransformalizeUser")) {
                user = httpContext.HttpContext.Items["TransformalizeUser"] as User;
             } else {
-               var username = httpContext.HttpContext.User?.Identity?.Name ?? "Anonymous";
+               var username = httpContext.HttpContext?.User?.Identity?.Name ?? "Anonymous";
                if (username != "Anonymous") {
-                  user = Task.Run(() => userService.GetUserAsync(username)).GetAwaiter().GetResult() as User;
+                  user = Task.Run(() => userService!.GetUserAsync(username)).GetAwaiter().GetResult() as User;
                   if (user != null && httpContext.HttpContext != null) {
                      httpContext.HttpContext.Items["TransformalizeUser"] = user;
                   }

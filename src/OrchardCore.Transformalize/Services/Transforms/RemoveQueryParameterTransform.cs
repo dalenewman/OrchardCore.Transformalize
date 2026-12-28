@@ -8,10 +8,11 @@ using Transformalize.Configuration;
 namespace TransformalizeModule.Services.Transforms {
    public class RemoveQueryParameterTransform : StringTransform {
 
-      private readonly Field _input;
+      // Signature discovery and failed validation can leave execution state unset.
+      private readonly Field _input = null!;
 
       public RemoveQueryParameterTransform(
-         IContext context = null
+         IContext? context = null
       ) : base(context, "string") {
 
          if (IsMissingContext()) {

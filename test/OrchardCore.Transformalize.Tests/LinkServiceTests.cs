@@ -3,6 +3,7 @@ using TransformalizeModule.Services;
 using Flurl;
 using Microsoft.AspNetCore.Http;
 using TransformalizeModule.Models;
+using TransformalizeModule.Services.Contracts;
 
 namespace OrchardCore.Transformalize.Tests {
 
@@ -19,13 +20,27 @@ namespace OrchardCore.Transformalize.Tests {
          context.Request.Scheme = "http";
          context.Request.Host = new HostString("example.test");
          context.Request.Path = "/t/report/crime";
-         context.Request.QueryString = new QueryString($"?size={size}&district=7");
+         context.Request.QueryString = new QueryString($"?t-size={size}&district=7");
          var service = new LinkService(new HttpContextAccessor { HttpContext = context });
 
          var result = new Url(service.Create("crime", "/t/report/stream/crime", true, new ReportPaging([25, 50, 100])).ToString());
 
-         Assert.AreEqual(explicitSize, result.QueryParams.Contains("size"));
+         Assert.AreEqual(explicitSize, result.QueryParams.Contains("t-size"));
          Assert.AreEqual("7", result.QueryParams.First(p => p.Name == "district").Value.ToString());
+      }
+
+      [TestMethod]
+      public void MissingActionUrlKeepsTheExistingPathlessLink() {
+         var context = new DefaultHttpContext();
+         context.Request.Scheme = "https";
+         context.Request.Host = new HostString("example.test");
+         context.Request.Path = "/t/report/crime";
+         context.Request.QueryString = new QueryString("?district=7");
+         ILinkService service = new LinkService(new HttpContextAccessor { HttpContext = context });
+
+         var result = service.Create("crime", null, false);
+
+         Assert.AreEqual("https://example.test?district=7", result.ToString());
       }
 
       [TestMethod]

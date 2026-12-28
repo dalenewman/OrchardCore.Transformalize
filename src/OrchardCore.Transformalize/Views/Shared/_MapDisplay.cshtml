@@ -15,7 +15,7 @@
       string.IsNullOrWhiteSpace(Model.Part.MapDescriptionField.Text) ? "geojson-description" : Model.Part.MapDescriptionField.Text,
       StringComparison.OrdinalIgnoreCase));
 
-   var linkService = Context.RequestServices.GetService<ILinkService>();
+   var linkService = Context.RequestServices.GetRequiredService<ILinkService>();
    var hasActions = Model.Process.Actions.Any(a => !a.Before && !a.After && !string.IsNullOrEmpty(a.Description) && !a.Description.StartsWith("Batch", StringComparison.OrdinalIgnoreCase));
 
    if (hasActions) {
@@ -117,8 +117,9 @@
 
          var loadData = function (fitBounds) {
             $('#busy').show();
-            url = url + (url.indexOf('?') > -1 ? '&' : '?') + 'random=' + Math.random();
-            $.getJSON(url, function (data) {
+            const dataUrl = new URL(url, window.location.href);
+            dataUrl.searchParams.set('@ReportQuery.Random', Math.random());
+            $.getJSON(dataUrl.href, function (data) {
 
                // filter out zeroes
                var zeroes = 0;

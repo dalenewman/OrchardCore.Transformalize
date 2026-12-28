@@ -33,14 +33,19 @@ namespace TransformalizeModule.Controllers {
       }
 
       [HttpGet]
-      public async Task<ActionResult> Index(string contentItemId, bool log = false) {
+      public Task<ActionResult> Index(string contentItemId) => RenderAsync(contentItemId, log: false);
+
+      [HttpGet]
+      public Task<ActionResult> Log(string contentItemId) => RenderAsync(contentItemId, log: true);
+
+      private async Task<ActionResult> RenderAsync(string contentItemId, bool log) {
 
          Response.Headers.Append("Vary", "HX-Request, HX-Target, HX-History-Restore-Request");
 
          var report = await _reportService.Validate(new TransformalizeRequest(contentItemId));
 
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
 
          await _reportService.RunAsync(report.Process, null, HttpContext.RequestAborted);
@@ -52,7 +57,7 @@ namespace TransformalizeModule.Controllers {
             return View("Log", new LogViewModel(_logger.Log, report.Process, report.ContentItem));
          }
 
-         var model = new ReportViewModel(report.Process, report.ContentItem, Request.Query, contentItemId) {
+         var model = new ReportViewModel(report.Process, report.ContentItem!, Request.Query, contentItemId) {
             Settings = _settings.Settings,
             BreadCrumbs = report.BreadCrumbs,
             Editable = report.Editable,
@@ -72,18 +77,13 @@ namespace TransformalizeModule.Controllers {
       }
 
       [HttpGet]
-      public async Task<ActionResult> Log(string contentItemId) {
-         return await Index(contentItemId, log: true);
-      }
-
-      [HttpGet]
       public async Task<ActionResult> Run(string contentItemId, string format = "json") {
 
          var request = new TransformalizeRequest(contentItemId) { Format = format };
          var report = await _reportService.Validate(request);
 
          if (report.Fails()) {
-            return report.ActionResult;
+            return report.ActionResult!;
          }
 
          await _reportService.RunAsync(report.Process, null, HttpContext.RequestAborted);
@@ -103,13 +103,13 @@ namespace TransformalizeModule.Controllers {
          var stream = await _reportService.Validate(request).ConfigureAwait(false);
 
          if (stream.Fails()) {
-            return stream.ActionResult;
+            return stream.ActionResult!;
          }
 
          var o = stream.Process.GetOutputConnection();
          o.Stream = true;
          o.Provider = "json";
-         o.File = _slugService.Slugify(stream.ContentItem.As<TitlePart>().Title) + ".json";
+         o.File = _slugService.Slugify(stream.ContentItem.Get<TitlePart>(nameof(TitlePart)).Title) + ".json";
 
          Response.ContentType = "application/json";
          Response.Headers["content-disposition"] = "attachment; filename=" + o.File;
@@ -130,18 +130,20 @@ namespace TransformalizeModule.Controllers {
          var stream = await _reportService.Validate(request).ConfigureAwait(false);
 
          if (stream.Fails()) {
-            return stream.ActionResult;
+            return stream.ActionResult!;
          }
 
          var o = stream.Process.GetOutputConnection();
          o.Stream = true;
          o.Provider = "geojson";
          // o.Use = "geo"; // use geo attribute (e.g. latitude, longitude, altitude, property, id)
-         o.File = _slugService.Slugify(stream.ContentItem.As<TitlePart>().Title) + ".geo.json";
+         o.File = _slugService.Slugify(stream.ContentItem.Get<TitlePart>(nameof(TitlePart)).Title) + ".geo.json";
+
+         var part = stream.Part!;
 
          // todo: these will have to be put in report part
-         var suppress = new HashSet<string>() { stream.Part.BulkActionValueField.Text, stream.Part.MapColorField.Text, stream.Part.MapDescriptionField.Text };
-         var coordinates = new HashSet<string>() { stream.Part.MapLatitudeField.Text, stream.Part.MapLongitudeField.Text };
+         var suppress = new HashSet<string>() { part.BulkActionValueField.Text, part.MapColorField.Text, part.MapDescriptionField.Text };
+         var coordinates = new HashSet<string>() { part.MapLatitudeField.Text, part.MapLongitudeField.Text };
 
          foreach (var entity in stream.Process.Entities) {
             foreach (var field in entity.GetAllFields()) {
@@ -176,7 +178,7 @@ namespace TransformalizeModule.Controllers {
          var stream = await _reportService.Validate(request).ConfigureAwait(false);
 
          if (stream.Fails()) {
-            return stream.ActionResult;
+            return stream.ActionResult!;
          }
 
          var o = stream.Process.GetOutputConnection();
@@ -184,7 +186,7 @@ namespace TransformalizeModule.Controllers {
          o.Provider = "file";
          o.Delimiter = ",";
          o.TextQualifier = "\"";
-         o.File = _slugService.Slugify(stream.ContentItem.As<TitlePart>().Title) + ".csv";
+         o.File = _slugService.Slugify(stream.ContentItem.Get<TitlePart>(nameof(TitlePart)).Title) + ".csv";
 
          Response.ContentType = "application/csv";
          Response.Headers.Add("content-disposition", "attachment; filename=" + o.File);

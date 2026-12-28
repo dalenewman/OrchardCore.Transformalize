@@ -19,7 +19,7 @@
     var allFields = entity.GetAllFields().Where(f => !f.System).ToArray();
     var hasCoordinates = allFields.Any(f => f.Alias.StartsWith("lat", StringComparison.OrdinalIgnoreCase)) && allFields.Any(f => f.Alias.StartsWith("lon", StringComparison.OrdinalIgnoreCase));
 
-    var linkService = Context.RequestServices.GetService<ILinkService>();
+    var linkService = Context.RequestServices.GetRequiredService<ILinkService>();
     var exportCsvLink = linkService.Create(Model.Item.ContentItemId, Url.Action("StreamCsv", new { ContentItemId = Model.IdOrAlias }), true, Model.Paging);
     var exportJsonLink = linkService.Create(Model.Item.ContentItemId, Url.Action("StreamJson", new { ContentItemId = Model.IdOrAlias }), true, Model.Paging);
     var exportGeoJsonLink = linkService.Create(Model.Item.ContentItemId, Url.Action("StreamGeoJson", new { ContentItemId = Model.IdOrAlias }), true, Model.Paging);
@@ -27,7 +27,6 @@
     var views = new List<PipelineViewModel>();
 
    var auth = Context.RequestServices.GetService<IAuthorizationService>();
-   var edit =  Model.QueryValue("edit") != string.Empty;
    var isSortable = allFields.Any(f => f.Sortable == "true");
 
 }
@@ -59,12 +58,12 @@
                            }
                         }
                         @if(Model.Editable){
-                           if(edit){
-                              @foreach (var command in new[] { ("hide", "Hide"), ("search", "Search"), ("facet", "Facet"), ("facets", "Facets"), ("timeago", "Time Ago"), ("ellipsis", "Ellipsis"), ("clear", "Clear") }) {
+                           if(Model.IsEditing){
+                              @foreach (var command in new[] { ("hide", "Hide"), ("search", "Search"), ("facet", "Facet"), ("facets", "Facets"), ("timeago", "Time Ago"), ("ellipsis", "Ellipsis"), ("raw", "Raw"), ("clear", "Clear") }) {
                                  <button type="button" class="dropdown-item" data-action="report-editor#apply" data-report-editor-command-param="@command.Item1">@command.Item2</button>
                               }
                            } else {
-                              <a class="dropdown-item" rel="edit" href="@Model.NavigationUrl("edit", "1", resetPage: true)">Edit</a>
+                              <a class="dropdown-item" rel="edit" href="@Model.EditUrl">Edit</a>
                            }
                         }
                      </div>
@@ -94,9 +93,9 @@
 
     <div class="col-md-6">
     @if (Model.Process.Mode == "chart") {
-      var chartType = Context.Request.Query["chart-type"].FirstOrDefault() ?? "doughnut";
-      var chartLegend = (Context.Request.Query["chart-legend"].FirstOrDefault() ?? "true") != "false";
-      var chartPct = (Context.Request.Query["chart-pct"].FirstOrDefault() ?? "false") == "true";
+      var chartType = Context.Request.Query[ReportQuery.ChartType].FirstOrDefault() ?? "doughnut";
+      var chartLegend = (Context.Request.Query[ReportQuery.ChartLegend].FirstOrDefault() ?? "true") != "false";
+      var chartPct = (Context.Request.Query[ReportQuery.ChartPercentage].FirstOrDefault() ?? "false") == "true";
       var isPieLike = chartType == "doughnut" || chartType == "pie";
       var chartTypeLabels = new Dictionary<string, string> {
          { "doughnut", "Doughnut" }, { "pie", "Pie" }, { "bar", "Bar" },
@@ -118,15 +117,15 @@
             <div class="dropdown-menu">
                @foreach (var kv in chartTypeLabels) {
                   <a class="dropdown-item @(kv.Key == chartType ? "active" : string.Empty)"
-                     href="@Model.NavigationUrl("chart-type", kv.Key, resetPage: true)" data-action="report#chartType" data-report-type-param="@kv.Key">@kv.Value</a>
+                     href="@Model.NavigationUrl(ReportQuery.ChartType, kv.Key, resetPage: true)" data-action="report#chartType" data-report-type-param="@kv.Key">@kv.Value</a>
                }
             </div>
          </div>
          <button class="btn btn-sm @(chartLegend ? "btn-secondary" : "btn-outline-secondary")"
-                 type="button" data-action="report#chartToggle" data-report-field-param="chart-legend" title="Toggle legend">Legend</button>
+                 type="button" data-action="report#chartToggle" data-report-field-param="@ReportQuery.ChartLegend" title="Toggle legend">Legend</button>
          @if (isPieLike) {
             <button class="btn btn-sm @(chartPct ? "btn-secondary" : "btn-outline-secondary")"
-                    type="button" data-action="report#chartToggle" data-report-field-param="chart-pct" title="Show percentages">%</button>
+                    type="button" data-action="report#chartToggle" data-report-field-param="@ReportQuery.ChartPercentage" title="Show percentages">%</button>
          }
       </div>
    } else if (entity.Page == 0 || Model.Process.Mode == "map" && !Model.Part.PageSizesExtended.Enabled() || Model.Process.Mode == "calendar" && !Model.Part.PageSizesExtended.Enabled()) {
@@ -144,9 +143,9 @@
 
                if (Model.Item != null && await auth.AuthorizeAsync(Context.User, OrchardCore.Contents.CommonPermissions.EditContent, Model.Item)) {
                   if (Model.BreadCrumbs.Any()){
-                     if (!string.IsNullOrEmpty(Context.Request.Query["t"].ToString())){
+                     if (Model.Editable) {
                         var currentUrl = Context.Request.GetEncodedUrl();
-                        var saveUrl = new Flurl.Url(currentUrl).SetQueryParam("save", "true");
+                        var saveUrl = new Flurl.Url(currentUrl).SetQueryParam(ReportQuery.BrowseSave, "true");
                         <a title="save and edit this" class="btn btn-warning btn-sm" href="@saveUrl">
                            <span class="fas fa-edit"></span>
                         </a>
@@ -199,7 +198,8 @@
 
                   if (Model.Part.Map.Value && hasCoordinates) {
 
-                     var mapUrl = Url.Action("Index", "Map", new { ContentItemId = Model.IdOrAlias });
+                     var mapUrl = Url.Action("Index", "Map", new { ContentItemId = Model.IdOrAlias })
+                        ?? throw new InvalidOperationException("The report map route is unavailable.");
                      if (headless) {
                         mapUrl = mapUrl.Replace("/t/report/map/", "/t/headless/report/map/");
                      }
@@ -212,7 +212,8 @@
 
                   if (Model.Part.Calendar.Value) {
 
-                     var calendarUrl = Url.Action("Index", "Calendar", new { ContentItemId = Model.IdOrAlias });
+                     var calendarUrl = Url.Action("Index", "Calendar", new { ContentItemId = Model.IdOrAlias })
+                        ?? throw new InvalidOperationException("The report calendar route is unavailable.");
                      if (headless) {
                         calendarUrl = calendarUrl.Replace("/t/report/calendar/", "/t/headless/report/calendar/");
                      }
@@ -225,7 +226,8 @@
 
                   if (hasFacetMaps && !Model.BreadCrumbs.Any()) {
 
-                     var chartUrl = Url.Action("Index", "Chart", new { ContentItemId = Model.IdOrAlias });
+                     var chartUrl = Url.Action("Index", "Chart", new { ContentItemId = Model.IdOrAlias })
+                        ?? throw new InvalidOperationException("The report chart route is unavailable.");
                      views.Add(new PipelineViewModel("chart") {
                         Active = Model.Process.Mode == "chart",
                         Glyphicon = "poll",
@@ -265,7 +267,7 @@
                      </button>
                      <div class="dropdown-menu" disabled="@pagingDisabled">
                         @foreach (var size in pageSizes) {
-                           <a class="dropdown-item @(Model.PageSize == size ? "active" : string.Empty)" href="@Model.NavigationUrl("size", size.ToString(), resetPage: true)" data-action="click->report#resize" data-report-size-param="@size" disabled="@pagingDisabled">@size</a>
+                           <a class="dropdown-item @(Model.PageSize == size ? "active" : string.Empty)" href="@Model.NavigationUrl(ReportQuery.Size, size.ToString(), resetPage: true)" data-action="click->report#resize" data-report-size-param="@size" disabled="@pagingDisabled">@size</a>
                         }
                      </div>
                   </div>
